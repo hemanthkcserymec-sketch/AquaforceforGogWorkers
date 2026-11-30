@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
-import { orderStore } from "@/lib/orderStore";
+import { orderStore, PromecOrder } from "@/lib/orderStore";
 import { executeOrderFulfillment } from "@/lib/fulfillment";
-import { createAndIssueRazorpayInvoice } from "@/lib/razorpayInvoice";
+import { ensureOrderInvoiceNumber } from "@/lib/orderSequence";
+import { calculateOrderPricing } from "@/lib/pricing";
+import Razorpay from "razorpay";
 
 export async function POST(req: Request) {
   try {
@@ -75,6 +77,91 @@ export async function POST(req: Request) {
       order = await orderStore.getOrderByRazorpayOrderId(paymentEntity.notes.razorpayOrderId);
     }
 
+    if (!order && rzpOrderId) {
+      try {
+        const key_id = (
+          process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || ""
+        ).trim();
+        const key_secret = (process.env.RAZORPAY_KEY_SECRET || "").trim();
+        if (key_id && key_secret) {
+          const razorpay = new Razorpay({ key_id, key_secret });
+          const fetchedOrder: any = await razorpay.orders.fetch(rzpOrderId).catch(() => null);
+          const notes = fetchedOrder?.notes || paymentEntity?.notes || {};
+          const recoveredId =
+            notes.promecOrderId || notes.orderId || `PROMEC-REC-${Date.now()}`;
+          const rawAddr = String(notes.shippingAddress || "").split("|").map((s: string) => s.trim());
+          const rawVariant = String(notes.variantName || "").split("|").map((s: string) => s.trim());
+          const method =
+            (notes.paymentMethod as PromecOrder["payment"]["method"]) || "FULL_ONLINE";
+          const qty = Number(notes.quantity) || 1;
+          const pricingRes = calculateOrderPricing({
+            variantId: rawVariant[0] || "aquaforce-1400",
+            colorName: notes.color || "Yellow",
+            quantity: qty,
+            paymentMethod: method,
+          });
+          if (!pricingRes.success) throw new Error(pricingRes.error);
+          const pricing = pricingRes.data;
+          const totalInINR = Number(notes.orderTotalInINR) || pricing.finalTotalInINR;
+          const reqPaise = Number(fetchedOrder?.amount || paymentEntity?.amount || pricing.amountRequiredInPaise);
+
+          order = await orderStore.createOrder({
+            id: recoveredId,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            orderStatus: "pending_payment",
+            customer: {
+              fullName: notes.customerName || "Customer",
+              phone: notes.customerPhone || paymentEntity?.contact || "",
+              email: notes.customerEmail || paymentEntity?.email || "",
+              altPhone: notes.customerAltPhone || undefined,
+              gstNumber: notes.customerGst || undefined,
+              shippingAddress: rawAddr[0] || "Address on file",
+              city: rawAddr[1] || "",
+              state: rawAddr[2] || "Maharashtra",
+              pincode: rawAddr[3] || "440016",
+              customerType: "commercial",
+            },
+            items: [
+              {
+                productId: pricing.variant.id,
+                productName: pricing.variant.name,
+                variantId: pricing.variant.id,
+                variantName: rawVariant[1] || pricing.variant.name,
+                color: pricing.color.name,
+                quantity: qty,
+                unitPriceInINR: pricing.unitPriceInINR,
+                unitMrpInINR: pricing.unitMrpInINR,
+                totalAmountInINR: totalInINR - pricing.codFeeInINR,
+              },
+            ],
+            pricing: {
+              subtotalInINR: pricing.subtotalInINR,
+              discountInINR: pricing.discountInINR,
+              shippingFeeInINR: pricing.shippingFeeInINR,
+              handlingFeeInINR: pricing.handlingFeeInINR,
+              codFeeInINR: pricing.codFeeInINR,
+              finalTotalInINR: totalInINR,
+              currency: "INR",
+            },
+            payment: {
+              method,
+              provider: "RAZORPAY",
+              status: "pending",
+              razorpayOrderId: rzpOrderId,
+              amountRequiredInPaise: reqPaise,
+              amountPaidInPaise: 0,
+              amountDueInPaise: method === "COD_ADVANCE" ? Math.max(0, totalInINR * 100 - reqPaise) : 0,
+            },
+            fulfillment: { status: "pending" },
+            processedWebhookEvents: [],
+          });
+        }
+      } catch (recErr: any) {
+        console.warn("[Razorpay Webhook] Auto-recovery error:", recErr?.message || recErr);
+      }
+    }
+
     if (!order) {
       console.warn(`[Razorpay Webhook] Order with Razorpay ID ${rzpOrderId || "unknown"} not found.`);
       return NextResponse.json({ status: "ok" });
@@ -108,34 +195,30 @@ export async function POST(req: Request) {
         const grossAmountInINR = Math.round(order.payment.amountRequiredInPaise / 100);
         const netSettlementInINR = grossAmountInINR - discountInINR;
 
-        const updatedOrder =
-          (await orderStore.updateOrder(order.id, {
-            orderStatus: "confirmed",
-            payment: {
-              ...order.payment,
-              status: "captured",
-              mode: method || order.payment.mode,
-              razorpayPaymentId: payId,
-              amountPaidInPaise: order.payment.amountRequiredInPaise,
-              capturedAt: new Date().toISOString(),
-              ...(discountInINR > 0
-                ? {
-                    subventionDiscountInINR: discountInINR,
-                    netSettlementInINR: netSettlementInINR,
-                    isNoCostEmi: true,
-                  }
-                : {}),
-            },
-          })) || order;
+        const invoiceNumber = await ensureOrderInvoiceNumber(order.id);
 
-        // Auto-generate official Razorpay GST Tax Invoice
-        try {
-          await createAndIssueRazorpayInvoice(updatedOrder, payId);
-        } catch (invoiceErr) {
-          console.error("[Razorpay Webhook] Auto invoice generation note:", invoiceErr);
-        }
+        await orderStore.updateOrder(order.id, {
+          invoiceNumber,
+          orderStatus: "confirmed",
+          payment: {
+            ...order.payment,
+            invoiceNumber,
+            status: "captured",
+            mode: method || order.payment.mode,
+            razorpayPaymentId: payId,
+            amountPaidInPaise: order.payment.amountRequiredInPaise,
+            capturedAt: new Date().toISOString(),
+            ...(discountInINR > 0
+              ? {
+                  subventionDiscountInINR: discountInINR,
+                  netSettlementInINR: netSettlementInINR,
+                  isNoCostEmi: true,
+                }
+              : {}),
+          },
+        });
 
-        // Trigger fulfillment idempotently (mutex prevents double execution if /verify already ran)
+        // Trigger fulfillment idempotently (handles GST Tax Invoice + Email + Sheet + Courier)
         await executeOrderFulfillment(order.id);
         break;
       }

@@ -94,7 +94,7 @@ export default function CancelOrderModal({
                 Cancel Order
               </h3>
               <p className="text-xs text-slate-500 font-open-sans">
-                Order ID: <span className="font-bold text-slate-900 font-montserrat">{order.id}</span>
+                Order ID: <span className="font-bold text-slate-900 font-montserrat">{order.invoiceNumber || order.payment?.invoiceNumber || order.id}</span>
               </p>
             </div>
           </div>
@@ -122,7 +122,7 @@ export default function CancelOrderModal({
                   Cancellation Confirmed
                 </span>
                 <h4 className="text-lg sm:text-xl font-bold font-montserrat text-[#0F1729] mt-1">
-                  Order {order.id} is Cancelled
+                  Order {order.invoiceNumber || order.payment?.invoiceNumber || order.id} is Cancelled
                 </h4>
                 <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto mt-2 leading-relaxed">
                   {successMessage}

@@ -83,6 +83,7 @@ export class SupabaseOrderStore implements IOrderStore {
   }
 
   async getOrderById(orderId: string): Promise<PromecOrder | null> {
+    if (!orderId) return null;
     const supabase = getSupabase();
     if (!supabase) return this.fallbackStore.getOrderById(orderId);
 
@@ -91,12 +92,27 @@ export class SupabaseOrderStore implements IOrderStore {
         .from("promec_orders")
         .select("*")
         .eq("id", orderId)
+        .not("id", "like", "SEQ-LOCK::%")
         .maybeSingle();
 
-      if (error || !data) {
-        return this.fallbackStore.getOrderById(orderId);
+      if (!error && data) {
+        return this.mapRowToOrder(data);
       }
-      return this.mapRowToOrder(data);
+
+      // Also resolve by assigned sequential invoiceNumber or razorpayInvoiceId
+      const { data: byInvoice } = await supabase
+        .from("promec_orders")
+        .select("*")
+        .or(`payment->>invoiceNumber.eq.${orderId},payment->>razorpayInvoiceId.eq.${orderId}`)
+        .not("id", "like", "SEQ-LOCK::%")
+        .limit(1)
+        .maybeSingle();
+
+      if (byInvoice) {
+        return this.mapRowToOrder(byInvoice);
+      }
+
+      return this.fallbackStore.getOrderById(orderId);
     } catch (err) {
       console.error("[SupabaseOrderStore] getOrderById exception:", err);
       return this.fallbackStore.getOrderById(orderId);
@@ -158,6 +174,15 @@ export class SupabaseOrderStore implements IOrderStore {
       const merged: PromecOrder = {
         ...current,
         ...patch,
+        customer: patch.customer
+          ? { ...current.customer, ...patch.customer }
+          : current.customer,
+        payment: patch.payment
+          ? { ...current.payment, ...patch.payment }
+          : current.payment,
+        fulfillment: patch.fulfillment
+          ? { ...current.fulfillment, ...patch.fulfillment }
+          : current.fulfillment,
         updatedAt: new Date().toISOString(),
       };
 
@@ -165,17 +190,17 @@ export class SupabaseOrderStore implements IOrderStore {
       const { data, error } = await supabase
         .from("promec_orders")
         .update(row)
-        .eq("id", orderId)
+        .eq("id", current.id)
         .select()
         .single();
 
       if (error) {
         console.error("[SupabaseOrderStore] updateOrder error:", error);
-        return this.fallbackStore.updateOrder(orderId, patch);
+        return this.fallbackStore.updateOrder(current.id, patch);
       }
 
       // Also mirror to fallback for consistency
-      this.fallbackStore.updateOrder(orderId, patch).catch(() => {});
+      this.fallbackStore.updateOrder(current.id, patch).catch(() => {});
 
       return this.mapRowToOrder(data);
     } catch (err) {
@@ -184,15 +209,33 @@ export class SupabaseOrderStore implements IOrderStore {
     }
   }
 
-  async claimFulfillmentLock(orderId: string): Promise<boolean> {
+  async claimFulfillmentLock(orderId: string, force?: boolean): Promise<boolean> {
     const order = await this.getOrderById(orderId);
     if (!order) return false;
 
-    if (order.fulfillment.status !== "pending") {
+    const needsInvoiceOrSheetRecovery =
+      !order.fulfillment.invoiceEmailSent ||
+      !order.fulfillment.googleSheetSynced ||
+      !order.payment?.razorpayInvoiceId;
+
+    if (!force && order.fulfillment.status === "completed" && !needsInvoiceOrSheetRecovery) {
       return false;
     }
 
-    await this.updateOrder(orderId, {
+    if (!force && order.fulfillment.status === "processing") {
+      const startedAt = order.fulfillment.fulfillmentStartedAt
+        ? new Date(order.fulfillment.fulfillmentStartedAt).getTime()
+        : 0;
+      const isStale = !startedAt || Date.now() - startedAt > 60000;
+      if (!isStale) {
+        return false;
+      }
+      console.warn(
+        `[SupabaseOrderStore] Stale lock detected for order ${order.id} (>60s). Re-claiming lock...`
+      );
+    }
+
+    await this.updateOrder(order.id, {
       fulfillment: {
         ...order.fulfillment,
         status: "processing",
@@ -257,7 +300,8 @@ export class SupabaseOrderStore implements IOrderStore {
       const { data, error } = await supabase
         .from("promec_orders")
         .select("*")
-        .eq("customer_phone", cleanPhone)
+        .or(`customer_phone.eq.${cleanPhone},customer->>altPhone.eq.${cleanPhone},customer->>phone.eq.${cleanPhone}`)
+        .not("id", "like", "SEQ-LOCK::%")
         .order("created_at", { ascending: false });
 
       if (error || !data || data.length === 0) {
@@ -278,6 +322,7 @@ export class SupabaseOrderStore implements IOrderStore {
       const { data, error } = await supabase
         .from("promec_orders")
         .select("*")
+        .not("id", "like", "SEQ-LOCK::%")
         .order("created_at", { ascending: false });
 
       if (error || !data || data.length === 0) {

@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import Razorpay from "razorpay";
-import { orderStore } from "@/lib/orderStore";
+import { orderStore, PromecOrder } from "@/lib/orderStore";
 import { executeOrderFulfillment } from "@/lib/fulfillment";
-import { createAndIssueRazorpayInvoice } from "@/lib/razorpayInvoice";
+import { ensureOrderInvoiceNumber } from "@/lib/orderSequence";
+import { calculateOrderPricing } from "@/lib/pricing";
 
 export async function POST(req: Request) {
   try {
@@ -19,6 +20,7 @@ export async function POST(req: Request) {
       razorpayOrderId,
       razorpayPaymentId,
       razorpaySignature,
+      customer: bodyCustomer,
     } = body;
 
     const rzpOrderId = razorpayOrderId;
@@ -44,10 +46,101 @@ export async function POST(req: Request) {
       );
     }
 
-    // 1. Locate Promec internal order
+    const razorpay = new Razorpay({
+      key_id,
+      key_secret,
+    });
+
+    // 1. Locate Promec internal order (with Razorpay auto-recovery fallback)
     let order = orderId ? await orderStore.getOrderById(orderId) : null;
     if (!order && rzpOrderId) {
       order = await orderStore.getOrderByRazorpayOrderId(rzpOrderId);
+    }
+
+    if (!order && (rzpOrderId || razorpayPaymentId)) {
+      try {
+        let fetchedOrder: any = rzpOrderId
+          ? await razorpay.orders.fetch(rzpOrderId).catch(() => null)
+          : null;
+        const fetchedPayment: any = razorpayPaymentId
+          ? await razorpay.payments.fetch(razorpayPaymentId).catch(() => null)
+          : null;
+        if (!fetchedOrder && fetchedPayment?.order_id) {
+          fetchedOrder = await razorpay.orders.fetch(fetchedPayment.order_id).catch(() => null);
+        }
+
+        const notes = fetchedOrder?.notes || fetchedPayment?.notes || {};
+        const recoveredId = notes.promecOrderId || notes.orderId || orderId || `PROMEC-REC-${Date.now()}`;
+        const rawAddr = String(notes.shippingAddress || "").split("|").map((s: string) => s.trim());
+        const rawVariant = String(notes.variantName || "").split("|").map((s: string) => s.trim());
+        const method =
+          (notes.paymentMethod as PromecOrder["payment"]["method"]) || "FULL_ONLINE";
+        const qty = Number(notes.quantity) || 1;
+        const pricingRes = calculateOrderPricing({
+          variantId: rawVariant[0] || "aquaforce-1400",
+          colorName: notes.color || "Yellow",
+          quantity: qty,
+          paymentMethod: method,
+        });
+        if (!pricingRes.success) throw new Error(pricingRes.error);
+        const pricing = pricingRes.data;
+        const totalInINR = Number(notes.orderTotalInINR) || pricing.finalTotalInINR;
+        const reqPaise = Number(fetchedOrder?.amount || pricing.amountRequiredInPaise);
+
+        order = await orderStore.createOrder({
+          id: recoveredId,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          orderStatus: "pending_payment",
+          customer: {
+            fullName: notes.customerName || bodyCustomer?.fullName || "Customer",
+            phone: notes.customerPhone || fetchedPayment?.contact || bodyCustomer?.phone || "",
+            email: notes.customerEmail || fetchedPayment?.email || bodyCustomer?.email || "",
+            altPhone: notes.customerAltPhone || bodyCustomer?.altPhone || undefined,
+            gstNumber: notes.customerGst || bodyCustomer?.gstNumber || undefined,
+            shippingAddress: rawAddr[0] || bodyCustomer?.shippingAddress || "Address on file",
+            city: rawAddr[1] || bodyCustomer?.city || "",
+            state: rawAddr[2] || bodyCustomer?.state || "Maharashtra",
+            pincode: rawAddr[3] || bodyCustomer?.pincode || "440016",
+            customerType: "commercial",
+          },
+          items: [
+            {
+              productId: pricing.variant.id,
+              productName: pricing.variant.name,
+              variantId: pricing.variant.id,
+              variantName: rawVariant[1] || pricing.variant.name,
+              color: pricing.color.name,
+              quantity: qty,
+              unitPriceInINR: pricing.unitPriceInINR,
+              unitMrpInINR: pricing.unitMrpInINR,
+              totalAmountInINR: totalInINR - pricing.codFeeInINR,
+            },
+          ],
+          pricing: {
+            subtotalInINR: pricing.subtotalInINR,
+            discountInINR: pricing.discountInINR,
+            shippingFeeInINR: pricing.shippingFeeInINR,
+            handlingFeeInINR: pricing.handlingFeeInINR,
+            codFeeInINR: pricing.codFeeInINR,
+            finalTotalInINR: totalInINR,
+            currency: "INR",
+          },
+          payment: {
+            method,
+            provider: "RAZORPAY",
+            status: "pending",
+            razorpayOrderId: fetchedOrder?.id || rzpOrderId,
+            amountRequiredInPaise: reqPaise,
+            amountPaidInPaise: 0,
+            amountDueInPaise: method === "COD_ADVANCE" ? Math.max(0, totalInINR * 100 - reqPaise) : 0,
+          },
+          fulfillment: { status: "pending" },
+          processedWebhookEvents: [],
+        });
+      } catch (recErr: any) {
+        console.warn("[Payment Verify] Auto-recovery failed:", recErr?.message || recErr);
+      }
     }
 
     if (!order) {
@@ -59,21 +152,25 @@ export async function POST(req: Request) {
 
     const activeRzpOrderId = rzpOrderId || order.payment.razorpayOrderId;
 
-    // Check if order was already confirmed (e.g. by Webhook)
+    // Check if order was already confirmed (e.g. by Webhook); ensure invoice number & retry any missed channels
     if (order.orderStatus === "confirmed" && order.payment.status === "captured") {
+      const invoiceNumber = await ensureOrderInvoiceNumber(order.id);
+      let waybill = order.fulfillment?.waybill || "";
+      let shipmentId = order.fulfillment?.shipmentId || "";
+      if (!order.fulfillment?.googleSheetSynced || !order.fulfillment?.invoiceEmailSent) {
+        const res = await executeOrderFulfillment(order.id);
+        waybill = res.waybill || waybill;
+        shipmentId = res.shipmentId || shipmentId;
+      }
       return NextResponse.json({
         success: true,
         orderId: order.id,
+        invoiceNumber,
         paymentId: order.payment.razorpayPaymentId || "",
-        waybill: order.fulfillment?.waybill || "",
-        shipmentId: order.fulfillment?.shipmentId || "",
+        waybill,
+        shipmentId,
       });
     }
-
-    const razorpay = new Razorpay({
-      key_id,
-      key_secret,
-    });
 
     // BRANCH A: Direct UPI Intent / Dynamic QR verification (polling via Razorpay API)
     if (!razorpaySignature || !razorpayPaymentId) {
@@ -158,30 +255,26 @@ export async function POST(req: Request) {
           }
 
           if (paymentDetails.status === "captured") {
-            const updatedOrder =
-              (await orderStore.updateOrder(order.id, {
-                orderStatus: "confirmed",
-                payment: {
-                  ...order.payment,
-                  status: "captured",
-                  mode: paymentDetails.method?.toUpperCase() || "UPI",
-                  razorpayPaymentId: paymentDetails.id,
-                  amountPaidInPaise: order.payment.amountRequiredInPaise,
-                  capturedAt: new Date().toISOString(),
-                },
-              })) || order;
-
-            // Auto-generate official Razorpay GST Tax Invoice
-            try {
-              await createAndIssueRazorpayInvoice(updatedOrder, paymentDetails.id);
-            } catch (invErr) {
-              console.warn("[Payment Verify] Razorpay invoice creation note:", invErr);
-            }
+            const invoiceNumber = await ensureOrderInvoiceNumber(order.id);
+            await orderStore.updateOrder(order.id, {
+              invoiceNumber,
+              orderStatus: "confirmed",
+              payment: {
+                ...order.payment,
+                invoiceNumber,
+                status: "captured",
+                mode: paymentDetails.method?.toUpperCase() || "UPI",
+                razorpayPaymentId: paymentDetails.id,
+                amountPaidInPaise: order.payment.amountRequiredInPaise,
+                capturedAt: new Date().toISOString(),
+              },
+            });
 
             const fulfillmentResult = await executeOrderFulfillment(order.id);
             return NextResponse.json({
               success: true,
               orderId: order.id,
+              invoiceNumber: fulfillmentResult.invoiceNumber || invoiceNumber,
               paymentId: paymentDetails.id,
               waybill: fulfillmentResult.waybill || order.fulfillment.waybill || "",
               shipmentId: fulfillmentResult.shipmentId || order.fulfillment.shipmentId || "",
@@ -307,46 +400,42 @@ export async function POST(req: Request) {
       );
     }
 
-    // 4. Update Promec Order State (including subvention metrics if No-Cost EMI offer was applied)
+    // 4. Allocate Sequential Invoice Number & Update Promec Order State
+    const invoiceNumber = await ensureOrderInvoiceNumber(order.id);
     const discountInPaise = Number(paymentDetails?.discount || 0);
     const discountInINR = Math.round(discountInPaise / 100);
     const grossAmountInINR = Math.round(order.payment.amountRequiredInPaise / 100);
     const netSettlementInINR = grossAmountInINR - discountInINR;
 
-    const updatedOrder =
-      (await orderStore.updateOrder(order.id, {
-        orderStatus: "confirmed",
-        payment: {
-          ...order.payment,
-          status: "captured",
-          mode: paymentDetails.method?.toUpperCase() || order.payment.mode,
-          razorpayPaymentId,
-          razorpaySignature,
-          amountPaidInPaise: order.payment.amountRequiredInPaise,
-          capturedAt: new Date().toISOString(),
-          ...(discountInINR > 0
-            ? {
-                subventionDiscountInINR: discountInINR,
-                netSettlementInINR: netSettlementInINR,
-                isNoCostEmi: true,
-              }
-            : {}),
-        },
-      })) || order;
+    await orderStore.updateOrder(order.id, {
+      invoiceNumber,
+      orderStatus: "confirmed",
+      payment: {
+        ...order.payment,
+        invoiceNumber,
+        status: "captured",
+        mode: paymentDetails.method?.toUpperCase() || order.payment.mode,
+        razorpayPaymentId,
+        razorpaySignature,
+        amountPaidInPaise: order.payment.amountRequiredInPaise,
+        capturedAt: new Date().toISOString(),
+        ...(discountInINR > 0
+          ? {
+              subventionDiscountInINR: discountInINR,
+              netSettlementInINR: netSettlementInINR,
+              isNoCostEmi: true,
+            }
+          : {}),
+      },
+    });
 
-    // Auto-generate official Razorpay GST Tax Invoice
-    try {
-      await createAndIssueRazorpayInvoice(updatedOrder, razorpayPaymentId);
-    } catch (invErr) {
-      console.warn("[Payment Verify] Razorpay invoice creation note:", invErr);
-    }
-
-    // 5. Run Idempotent Fulfillment Pipeline
+    // 5. Run Idempotent Fulfillment Pipeline (Sheet, Courier, Tax Invoice + Email, WhatsApp, SMS)
     const fulfillmentResult = await executeOrderFulfillment(order.id);
 
     return NextResponse.json({
       success: true,
       orderId: order.id,
+      invoiceNumber: fulfillmentResult.invoiceNumber || invoiceNumber,
       paymentId: razorpayPaymentId,
       waybill: fulfillmentResult.waybill || order.fulfillment.waybill || "",
       shipmentId: fulfillmentResult.shipmentId || order.fulfillment.shipmentId || "",

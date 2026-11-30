@@ -4,7 +4,7 @@ import { calculateOrderPricing } from "@/lib/pricing";
 import { orderStore, PromecOrder } from "@/lib/orderStore";
 import { profileStore } from "@/lib/profileStore";
 import { getLiveRazorpayOfferIds, getPromecPayLaterOfferIds } from "@/lib/razorpayOffers";
-import { getNextGigWorkerOrderId } from "@/lib/orderSequence";
+import { generateCheckoutOrderId } from "@/lib/orderSequence";
 import { createRazorpayUpiIntent } from "@/lib/razorpayUpi";
 
 export async function POST(req: Request) {
@@ -118,8 +118,8 @@ export async function POST(req: Request) {
       );
     }
 
-    // Sequential Commercial Gig Worker Order ID (AQUA-C/INV-1, AQUA-C/INV-2, etc.)
-    const promecOrderId = await getNextGigWorkerOrderId();
+    // Generate unique checkout reference ID; sequential tax invoice number (AQUA-C/INV-...) is allocated on capture
+    const promecOrderId = generateCheckoutOrderId();
 
     // Initialize Razorpay SDK
     const razorpay = new Razorpay({
@@ -156,25 +156,29 @@ export async function POST(req: Request) {
       }
     }
 
-    // Create order with Razorpay Orders API (passes offers array into payload)
+    // Create order with Razorpay Orders API (passes offers array into payload, <=15 note keys)
+    const compactAddress = `${String(customer.shippingAddress || "").slice(0, 120)} | ${customer.city || ""} | ${customer.state || ""} | ${customer.pincode || ""}`.slice(0, 240);
     const orderOptions: any = {
       amount: pricing.amountRequiredInPaise, // in paise
       currency: "INR",
       receipt: promecOrderId.substring(0, 40),
       notes: {
         promecOrderId,
-        orderId: promecOrderId,
-        customerName: customer.fullName,
-        customerPhone: customer.phone,
-        variantName: pricing.variant.name,
-        color: pricing.color.name,
+        customerName: String(customer.fullName || "").slice(0, 100),
+        customerPhone: String(customer.phone || "").slice(0, 20),
+        ...(customer.email ? { customerEmail: String(customer.email).slice(0, 100) } : {}),
+        ...(customer.altPhone ? { customerAltPhone: String(customer.altPhone).slice(0, 20) } : {}),
+        shippingAddress: compactAddress,
+        variantName: `${pricing.variant.id} | ${pricing.variant.name}`.slice(0, 120),
+        color: String(pricing.color.name || "").slice(0, 40),
+        quantity: String(quantity || 1),
+        orderTotalInINR: String(pricing.finalTotalInINR),
         paymentMethod: resolvedMethod,
-        ...(applicableOffers.length > 0 ? { offersAttached: applicableOffers.join(", ") } : {}),
+        ...(customer.gstNumber ? { customerGst: String(customer.gstNumber).slice(0, 30) } : {}),
+        ...(applicableOffers.length > 0 ? { offersAttached: applicableOffers.join(", ").slice(0, 120) } : {}),
         ...(emiDetails?.bank
           ? {
-              emiBank: String(emiDetails.bank),
-              emiTenure: `${emiDetails.tenure} Months`,
-              emiMonthlyAmount: `₹${emiDetails.monthlyAmount}`,
+              emiInfo: `${emiDetails.bank} | ${emiDetails.tenure}m | Rs.${emiDetails.monthlyAmount}`.slice(0, 120),
             }
           : {}),
       },

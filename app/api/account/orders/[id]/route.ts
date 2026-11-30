@@ -8,11 +8,13 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    if (!id) {
+    const url = new URL(req.url);
+    const lookupId = url.searchParams.get("orderId") || (id ? decodeURIComponent(id) : "");
+    if (!lookupId) {
       return NextResponse.json({ success: false, error: "Order ID is required" }, { status: 400 });
     }
 
-    const order = await orderStore.getOrderById(id);
+    const order = await orderStore.getOrderById(lookupId);
     if (!order) {
       return NextResponse.json({ success: false, error: "Order not found" }, { status: 404 });
     }

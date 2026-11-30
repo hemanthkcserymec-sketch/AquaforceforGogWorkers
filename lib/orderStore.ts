@@ -2,7 +2,8 @@ import fs from "fs";
 import path from "path";
 
 export interface PromecOrder {
-  id: string; // e.g. "AQUA-C/INV-4" (Gig Workers sequential series) or legacy "PROMEC-ORD-..."
+  id: string; // Internal unique checkout ID e.g. "PROMEC-ORD-..." or legacy "AQUA-C/INV-..."
+  invoiceNumber?: string; // Sequential tax invoice number assigned on capture e.g. "AQUA-C/INV-8"
   createdAt: string;
   updatedAt: string;
   idempotencyKey?: string;
@@ -14,7 +15,8 @@ export interface PromecOrder {
     | "shipped"
     | "delivered"
     | "cancelled"
-    | "refunded";
+    | "refunded"
+    | "sequence_lock";
 
   customer: {
     fullName: string;
@@ -60,7 +62,9 @@ export interface PromecOrder {
     razorpayOrderId?: string;
     razorpayPaymentId?: string;
     razorpaySignature?: string;
+    invoiceNumber?: string;
     razorpayInvoiceId?: string;
+    razorpayInvoiceUrl?: string;
     invoiceUrl?: string;
     qrCodeId?: string;
     amountRequiredInPaise: number;
@@ -68,6 +72,9 @@ export interface PromecOrder {
     amountDueInPaise: number;
     capturedAt?: string;
     failureReason?: string;
+    subventionDiscountInINR?: number;
+    netSettlementInINR?: number;
+    isNoCostEmi?: boolean;
     emiDetails?: {
       bank: string;
       bankCode: string;
@@ -86,7 +93,10 @@ export interface PromecOrder {
     error?: string;
     googleSheetSynced?: boolean;
     emailSent?: boolean;
+    invoiceEmailSent?: boolean;
     smsSent?: boolean;
+    whatsappSent?: boolean;
+    invoiceGenerated?: boolean;
   };
 
   refund?: {
@@ -112,7 +122,7 @@ export interface IOrderStore {
   getOrderByRazorpayOrderId(rzpOrderId: string): Promise<PromecOrder | null>;
   getByIdempotencyKey(key: string): Promise<PromecOrder | null>;
   updateOrder(orderId: string, patch: Partial<PromecOrder>): Promise<PromecOrder | null>;
-  claimFulfillmentLock(orderId: string): Promise<boolean>;
+  claimFulfillmentLock(orderId: string, force?: boolean): Promise<boolean>;
   completeFulfillment(
     orderId: string,
     details: Partial<PromecOrder["fulfillment"]>
@@ -184,7 +194,19 @@ class LocalFileOrderStore implements IOrderStore {
 
   async getOrderById(orderId: string): Promise<PromecOrder | null> {
     if (!orderId) return null;
-    return this.memoryCache.get(orderId) || null;
+    const direct = this.memoryCache.get(orderId);
+    if (direct && !direct.id.startsWith("SEQ-LOCK::")) return direct;
+    for (const order of this.memoryCache.values()) {
+      if (order.id.startsWith("SEQ-LOCK::")) continue;
+      if (
+        order.invoiceNumber === orderId ||
+        order.payment?.invoiceNumber === orderId ||
+        order.payment?.razorpayInvoiceId === orderId
+      ) {
+        return order;
+      }
+    }
+    return null;
   }
 
   async getOrderByRazorpayOrderId(rzpOrderId: string): Promise<PromecOrder | null> {
@@ -235,15 +257,30 @@ class LocalFileOrderStore implements IOrderStore {
    * Only transitions to "processing" if current status is "pending".
    * Returns true if lock was claimed, false if already claimed or completed.
    */
-  async claimFulfillmentLock(orderId: string): Promise<boolean> {
+  async claimFulfillmentLock(orderId: string, force?: boolean): Promise<boolean> {
     const order = this.memoryCache.get(orderId);
     if (!order) return false;
 
-    if (order.fulfillment.status !== "pending") {
-      console.log(
-        `Fulfillment lock skipped for order ${orderId}. Current status: ${order.fulfillment.status}`
-      );
+    const needsInvoiceOrSheetRecovery =
+      !order.fulfillment.invoiceEmailSent ||
+      !order.fulfillment.googleSheetSynced ||
+      !order.payment?.razorpayInvoiceId;
+
+    if (!force && order.fulfillment.status === "completed" && !needsInvoiceOrSheetRecovery) {
       return false;
+    }
+
+    if (!force && order.fulfillment.status === "processing") {
+      const startedAt = order.fulfillment.fulfillmentStartedAt
+        ? new Date(order.fulfillment.fulfillmentStartedAt).getTime()
+        : 0;
+      const isStale = !startedAt || Date.now() - startedAt > 60000;
+      if (!isStale) {
+        console.log(
+          `Fulfillment lock skipped for order ${orderId}. Current status: ${order.fulfillment.status}`
+        );
+        return false;
+      }
     }
 
     order.fulfillment.status = "processing";
@@ -310,8 +347,10 @@ class LocalFileOrderStore implements IOrderStore {
 
     const matches: PromecOrder[] = [];
     for (const order of this.memoryCache.values()) {
+      if (order.id.startsWith("SEQ-LOCK::") || order.orderStatus === "sequence_lock") continue;
       const orderPhone = (order.customer?.phone || "").replace(/\D/g, "").slice(-10);
-      if (orderPhone === cleanPhone) {
+      const orderAltPhone = (order.customer?.altPhone || "").replace(/\D/g, "").slice(-10);
+      if (orderPhone === cleanPhone || (orderAltPhone && orderAltPhone === cleanPhone)) {
         matches.push(order);
       }
     }
@@ -322,9 +361,9 @@ class LocalFileOrderStore implements IOrderStore {
   }
 
   async getAllOrders(): Promise<PromecOrder[]> {
-    return Array.from(this.memoryCache.values()).sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+    return Array.from(this.memoryCache.values())
+      .filter((o) => !o.id.startsWith("SEQ-LOCK::") && o.orderStatus !== "sequence_lock")
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 }
 
