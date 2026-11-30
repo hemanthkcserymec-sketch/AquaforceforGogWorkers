@@ -325,6 +325,7 @@ export async function executeOrderFulfillment(orderId: string): Promise<Fulfillm
           email: order.customer.email || "N/A",
           phone: order.customer.phone,
           altPhone: order.customer.altPhone || "N/A",
+          alternatePhone: order.customer.altPhone || "N/A",
           deliveryAddress: order.customer.shippingAddress,
           city: order.customer.city,
           state: order.customer.state,
