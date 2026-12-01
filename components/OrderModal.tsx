@@ -991,6 +991,8 @@ const PRODUCT_DATA = {
         "/aquaforceforgigworkers/images/products/yellow/9.webp",
         "/aquaforceforgigworkers/images/products/yellow/10.webp",
         "/aquaforceforgigworkers/images/products/yellow/11.webp",
+        "/aquaforceforgigworkers/images/products/yellow/12.webp",
+        "/aquaforceforgigworkers/images/products/yellow/13.webp",
       ],
     },
     {

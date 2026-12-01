@@ -232,10 +232,10 @@ const BOTTOM_PILLS = [
 
 export default function ProblemsSolution() {
   const [kitImageSrc, setKitImageSrc] = React.useState(
-    "/aquaforceforgigworkers/images/promec-aquaforce-1400-psi-kit.webp"
+    "/aquaforceforgigworkers/images/Whats%20inside%20the%20box%20%20with%20bag%20yellow%201.webp"
   );
   const [problemImageSrc, setProblemImageSrc] = React.useState(
-    "/aquaforceforgigworkers/images/professional-cleaning-equipment-van-setup.webp"
+    "/aquaforceforgigworkers/images/pressure-washer%20landing%20page%20banner%204.webp"
   );
 
   return (
@@ -412,10 +412,10 @@ export default function ProblemsSolution() {
                       sizes="(max-width: 768px) 100vw, 420px"
                       className="object-contain object-center"
                       onError={() => {
-                        if (kitImageSrc.startsWith("/aquaforceforgigworkers/images/promec-aquaforce")) {
-                          setKitImageSrc("/images/promec-aquaforce-1400-psi-kit.webp");
-                        } else if (kitImageSrc.includes("promec-aquaforce-1400-psi-kit")) {
-                          setKitImageSrc("/aquaforceforgigworkers/images/PROMEC%20AquaForce%201400%20PSI%20Kit.webp");
+                        if (kitImageSrc.startsWith("/aquaforceforgigworkers/images/Whats%20inside")) {
+                          setKitImageSrc(kitImageSrc.replace("/aquaforceforgigworkers", ""));
+                        } else if (!kitImageSrc.includes("promec-aquaforce-1400-psi-kit") && !kitImageSrc.includes("Product%20mockup")) {
+                          setKitImageSrc("/aquaforceforgigworkers/images/promec-aquaforce-1400-psi-kit.webp");
                         } else {
                           setKitImageSrc("/aquaforceforgigworkers/images/Remainig%20images/Product%20mockup%204Y.webp");
                         }
