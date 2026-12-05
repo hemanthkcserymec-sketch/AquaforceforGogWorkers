@@ -25,7 +25,7 @@ export function generateInvoiceEmailHtml(
   invoice: InvoiceDetails,
   logoUrl?: string
 ): string {
-  const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://amecmobility.in").replace(/\/+$/, "");
+  const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://promectools.in").replace(/\/+$/, "");
   const resolvedLogo =
     logoUrl || `${siteBase}/aquaforceforgigworkers/images/amec-shield-logo-email.png`;
   const webInvoiceUrl = `${siteBase}/aquaforceforgigworkers/invoices/${encodeURIComponent(

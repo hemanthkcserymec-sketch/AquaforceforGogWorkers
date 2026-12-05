@@ -67,7 +67,7 @@ async function sendConfirmationEmailHtml(params: {
       auth: { user: smtpUser, pass: smtpPass },
     });
 
-    const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://amecmobility.in").replace(/\/+$/, "");
+    const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://promectools.in").replace(/\/+$/, "");
     const webInvoiceLink = `${siteBase}/aquaforceforgigworkers/invoices/${encodeURIComponent(
       params.displayOrderId
     )}?orderId=${encodeURIComponent(params.orderId)}`;

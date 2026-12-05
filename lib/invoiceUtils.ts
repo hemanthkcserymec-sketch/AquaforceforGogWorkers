@@ -15,7 +15,7 @@ export const COMPANY_DETAILS = {
   supportEmail: "promec.india@gmail.com",
   phone: "8208832443",
   helpline: "+91 7387588963",
-  website: "https://amecmobility.in/aquaforceforgigworkers",
+  website: "https://promectools.in/aquaforceforgigworkers",
   bank: {
     accountHolder: "AMEC MOBILITY PRIVATE LIMITED",
     bankName: "SARASWAT CO-OPERATIVE BANK LTD",
