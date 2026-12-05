@@ -11,8 +11,6 @@ import EngineeredPerformance from "@/components/EngineeredPerformance";
 import FourSteps from "@/components/FourSteps";
 import UseCase from "@/components/UseCase";
 import DoorstepProfessionals from "@/components/DoorstepProfessionals";
-import ComparisonTable from "@/components/ComparisonTable";
-import CompactModules from "@/components/CompactModules";
 import WhatsInTheBox from "@/components/WhatsInTheBox";
 import Testimonials from "@/components/Testimonials";
 import CTABanner from "@/components/CTABanner";
@@ -42,8 +40,6 @@ export default function Home() {
       <FourSteps />
       <UseCase />
       <DoorstepProfessionals />
-      <ComparisonTable />
-      <CompactModules />
       <WhatsInTheBox />
       <Testimonials />
       <CTABanner />
