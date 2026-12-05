@@ -7,9 +7,15 @@ export default function Preloader() {
   const [isFinished, setIsFinished] = useState(false);
 
   useEffect(() => {
-    let hideTimer: NodeJS.Timeout;
-    let finishTimer: NodeJS.Timeout;
+    let hideTimer: ReturnType<typeof setTimeout>;
+    let finishTimer: ReturnType<typeof setTimeout>;
     let isCancelled = false;
+
+    const alreadyDone = document.documentElement.classList.contains("promec-preloader-done");
+    if (alreadyDone) {
+      setIsFinished(true);
+      return;
+    }
 
     // Lock scroll during preloading
     const originalHtmlOverflow = document.documentElement.style.overflow;
@@ -22,6 +28,7 @@ export default function Preloader() {
 
     hideTimer = setTimeout(() => {
       if (isCancelled) return;
+      document.documentElement.classList.add("promec-preloader-done");
       setIsHiding(true);
 
       // Unlock scroll as soon as the smooth fade-out begins
@@ -61,8 +68,7 @@ export default function Preloader() {
         backgroundColor: "#000000",
         userSelect: "none",
         transition: "opacity 400ms cubic-bezier(0.16, 1, 0.3, 1)",
-        opacity: isHiding ? 0 : 1,
-        pointerEvents: isHiding ? "none" : "auto",
+        ...(isHiding ? { opacity: 0, pointerEvents: "none" } : {}),
         overflow: "hidden",
       }}
     >
