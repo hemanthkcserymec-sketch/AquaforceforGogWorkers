@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { orderStore, PromecOrder } from "@/lib/orderStore";
-import { DELHIVERY_API_TOKEN } from "@/lib/delhivery";
+import { DELHIVERY_API_TOKEN, lookupDelhiveryShipmentByOrderId } from "@/lib/delhivery";
 
 export async function GET(req: Request) {
   try {
@@ -124,7 +124,25 @@ export async function GET(req: Request) {
       }
 
       let trackingData: any = null;
-      const waybill = order.fulfillment?.waybill;
+      let waybill = order.fulfillment?.waybill;
+      if (!waybill && DELHIVERY_API_TOKEN) {
+        const refId = order.invoiceNumber || order.payment?.invoiceNumber || order.id;
+        const recovered = await lookupDelhiveryShipmentByOrderId(refId);
+        if (recovered?.waybill) {
+          waybill = recovered.waybill;
+          const updated = await orderStore.updateOrder(order.id, {
+            fulfillment: {
+              ...order.fulfillment,
+              status: "completed",
+              courier: "Delhivery",
+              waybill,
+              shipmentId: waybill,
+              error: undefined,
+            },
+          });
+          if (updated) order = updated;
+        }
+      }
       if (waybill && DELHIVERY_API_TOKEN) {
         try {
           const url = `https://track.delhivery.com/api/v1/packages/json/?waybill=${waybill}&token=${DELHIVERY_API_TOKEN}`;

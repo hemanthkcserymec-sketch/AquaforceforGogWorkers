@@ -39,7 +39,7 @@ export default function InvoiceModal({ order, isOpen, onClose }: InvoiceModalPro
                 className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold font-montserrat rounded-lg transition-colors cursor-pointer shadow-2xs"
               >
                 <ExternalLink size={13} />
-                <span>Razorpay GST Invoice</span>
+                <span>Razorpay Receipt</span>
               </a>
             )}
             <a

@@ -36,6 +36,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
 async function sendConfirmationEmailHtml(params: {
   to: string;
   customerName: string;
+  orderId: string;
   displayOrderId: string;
   productName: string;
   color: string;
@@ -67,9 +68,9 @@ async function sendConfirmationEmailHtml(params: {
     });
 
     const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://amecmobility.in").replace(/\/+$/, "");
-    const webInvoiceLink =
-      params.invoiceUrl ||
-      `${siteBase}/aquaforceforgigworkers/invoices/${encodeURIComponent(params.displayOrderId)}`;
+    const webInvoiceLink = `${siteBase}/aquaforceforgigworkers/invoices/${encodeURIComponent(
+      params.displayOrderId
+    )}?orderId=${encodeURIComponent(params.orderId)}`;
 
     const html = `<!DOCTYPE html>
 <html>
@@ -127,7 +128,22 @@ async function sendConfirmationEmailHtml(params: {
   }
 }
 
+const inFlightFulfillments = new Map<string, Promise<FulfillmentResult>>();
+
 export async function executeOrderFulfillment(orderId: string): Promise<FulfillmentResult> {
+  const existing = inFlightFulfillments.get(orderId);
+  if (existing) {
+    return existing;
+  }
+
+  const runPromise = executeOrderFulfillmentInternal(orderId).finally(() => {
+    inFlightFulfillments.delete(orderId);
+  });
+  inFlightFulfillments.set(orderId, runPromise);
+  return runPromise;
+}
+
+async function executeOrderFulfillmentInternal(orderId: string): Promise<FulfillmentResult> {
   // 1. Ensure sequential invoice number is allocated atomically before any downstream logs
   let assignedInvoiceNumber: string | undefined;
   try {
@@ -139,6 +155,13 @@ export async function executeOrderFulfillment(orderId: string): Promise<Fulfillm
   const order = await orderStore.getOrderById(orderId);
   if (!order) {
     return { success: false, error: `Order ${orderId} not found.` };
+  }
+
+  if (order.id !== orderId) {
+    const activeByCanonicalId = inFlightFulfillments.get(order.id);
+    if (activeByCanonicalId) {
+      return activeByCanonicalId;
+    }
   }
 
   const displayOrderId =
@@ -167,12 +190,17 @@ export async function executeOrderFulfillment(orderId: string): Promise<Fulfillm
 
   console.log(`[Fulfillment] Executing pipeline for ${displayOrderId} (ref ${order.id})...`);
 
+  try {
   const isCod = order.payment.method === "COD_ADVANCE";
   const primaryItem = order.items[0] || {
-    productName: "Cordless AquaForce® 1400 High-pressure Washer System",
+    productName: "AquaForce 1400 Cordless High Pressure Washer System",
     color: "Yellow",
     quantity: 1,
   };
+  const resolvedProductName =
+    !primaryItem.productName || /aquaforce/i.test(primaryItem.productName)
+      ? "AquaForce 1400 Cordless High Pressure Washer System"
+      : primaryItem.productName;
 
   const finalTotalInINR = Math.round(order.pricing?.finalTotalInINR || 0);
   const codFeeInINR = Math.round(order.pricing?.codFeeInINR || 0);
@@ -215,155 +243,221 @@ export async function executeOrderFulfillment(orderId: string): Promise<Fulfillm
     },
   };
 
-  // Channel A: Courier -> Google Sheet (sequential dependency so sheet captures waybill)
+  // Channel A: Courier (Delhivery -> Shiprocket fallback) -> Google Sheet
   const logisticsAndSheetTask = async () => {
     if (!resolvedWaybill) {
-      try {
-        const delhiveryResult = await withTimeout(
-          createDelhiveryShipment({
-            orderId: displayOrderId,
-            fullName: order.customer.fullName,
-            email: order.customer.email,
-            phone: order.customer.phone,
-            altPhone: order.customer.altPhone,
-            deliveryAddress: order.customer.shippingAddress,
-            city: order.customer.city,
-            state: order.customer.state,
-            pincode: order.customer.pincode,
-            product: `${primaryItem.productName} (${primaryItem.color})`,
-            quantity: primaryItem.quantity,
-            amount: finalTotalInINR,
-            paymentMode: isCod ? "COD" : "Pre-paid",
-            codAmount: codBalance,
-            advanceAmount,
-          }),
-          8000,
-          "Delhivery"
+      const canCreateCourier = await orderStore.claimDelhiveryLock(order.id);
+      if (!canCreateCourier) {
+        console.log(
+          `[Fulfillment] Courier creation already claimed/completed for ${displayOrderId}.`
         );
-
-        if (delhiveryResult.success && delhiveryResult.waybill) {
-          resolvedWaybill = String(delhiveryResult.waybill);
-          resolvedShipmentId = String(delhiveryResult.waybill);
-          courierName = "Delhivery";
-        } else {
-          fulfillmentError = delhiveryResult.error || "Delhivery shipment creation failed";
-        }
-      } catch (err: any) {
-        fulfillmentError = err?.message || "Delhivery API call failed";
-        console.warn("[Fulfillment] Delhivery note:", fulfillmentError);
-      }
-
-      if (!resolvedWaybill) {
+        const refreshed = await orderStore.getOrderById(order.id);
+        resolvedWaybill = refreshed?.fulfillment?.waybill || "";
+        resolvedShipmentId = refreshed?.fulfillment?.shipmentId || resolvedWaybill;
+        courierName = refreshed?.fulfillment?.courier || courierName;
+      } else {
         try {
-          const shipResult = await withTimeout(
-            createShiprocketShipment({
-              orderId: displayOrderId,
-              fullName: order.customer.fullName,
-              email: order.customer.email,
-              phone: order.customer.phone,
-              altPhone: order.customer.altPhone,
-              deliveryAddress: order.customer.shippingAddress,
-              city: order.customer.city,
-              state: order.customer.state,
-              pincode: order.customer.pincode,
-              product: `${primaryItem.productName} (${primaryItem.color})`,
-              quantity: primaryItem.quantity,
-              amount: finalTotalInINR,
-              paymentMode: isCod ? "COD" : "Pre-paid",
-              codAmount: codBalance,
-              advanceAmount,
-            }),
-            8000,
-            "Shiprocket"
-          );
+          try {
+            const delhiveryResult = await withTimeout(
+              createDelhiveryShipment({
+                orderId: displayOrderId,
+                fullName: order.customer.fullName,
+                email: order.customer.email,
+                phone: order.customer.phone,
+                altPhone: order.customer.altPhone,
+                deliveryAddress: order.customer.shippingAddress,
+                city: order.customer.city,
+                state: order.customer.state,
+                pincode: order.customer.pincode,
+                product: `${resolvedProductName} (${primaryItem.color || "Yellow"})`,
+                quantity: primaryItem.quantity,
+                amount: finalTotalInINR,
+                paymentMode: isCod ? "COD" : "Pre-paid",
+                codAmount: codBalance,
+                advanceAmount,
+              }),
+              12000,
+              "Delhivery"
+            );
 
-          if (shipResult.success) {
-            resolvedWaybill = String(shipResult.awbCode || shipResult.shipmentId || "");
-            resolvedShipmentId = String(shipResult.shipmentId || "");
-            courierName = shipResult.courierName || "Shiprocket";
-            fulfillmentError = "";
-          } else {
-            fulfillmentError = `${fulfillmentError}; Shiprocket: ${shipResult.error || "failed"}`;
+            if (delhiveryResult.success && delhiveryResult.waybill) {
+              resolvedWaybill = String(delhiveryResult.waybill);
+              resolvedShipmentId = String(delhiveryResult.waybill);
+              courierName = "Delhivery";
+              fulfillmentError = "";
+            } else {
+              fulfillmentError = delhiveryResult.error || "Delhivery shipment creation failed";
+            }
+          } catch (err: any) {
+            fulfillmentError = err?.message || "Delhivery API call failed";
+            console.warn("[Fulfillment] Delhivery note:", fulfillmentError);
           }
-        } catch (err: any) {
-          console.warn("[Fulfillment] Shiprocket fallback note:", err?.message || err);
+
+          if (!resolvedWaybill && process.env.SHIPROCKET_EMAIL && process.env.SHIPROCKET_PASSWORD) {
+            try {
+              const shipResult = await withTimeout(
+                createShiprocketShipment({
+                  orderId: displayOrderId,
+                  fullName: order.customer.fullName,
+                  email: order.customer.email,
+                  phone: order.customer.phone,
+                  altPhone: order.customer.altPhone,
+                  deliveryAddress: order.customer.shippingAddress,
+                  city: order.customer.city,
+                  state: order.customer.state,
+                  pincode: order.customer.pincode,
+                  product: `${resolvedProductName} (${primaryItem.color || "Yellow"})`,
+                  quantity: primaryItem.quantity,
+                  amount: finalTotalInINR,
+                  paymentMode: isCod ? "COD" : "Pre-paid",
+                  codAmount: codBalance,
+                  advanceAmount,
+                }),
+                8000,
+                "Shiprocket"
+              );
+
+              if (shipResult.success && (shipResult.awbCode || shipResult.shipmentId)) {
+                resolvedWaybill = String(shipResult.awbCode || shipResult.shipmentId || "");
+                resolvedShipmentId = String(shipResult.shipmentId || "");
+                courierName = shipResult.courierName || "Shiprocket";
+                fulfillmentError = "";
+              } else {
+                fulfillmentError = `${fulfillmentError}; Shiprocket: ${shipResult.error || "failed"}`;
+              }
+            } catch (err: any) {
+              fulfillmentError = `${fulfillmentError}; Shiprocket: ${err?.message || "failed"}`;
+              console.warn("[Fulfillment] Shiprocket fallback note:", err?.message || err);
+            }
+          }
+        } finally {
+          await orderStore
+            .markDelhiveryResult(
+              order.id,
+              Boolean(resolvedWaybill),
+              resolvedWaybill
+                ? {
+                    waybill: resolvedWaybill,
+                    shipmentId: resolvedShipmentId,
+                    courier: courierName,
+                  }
+                : undefined
+            )
+            .catch(() => {});
         }
       }
     }
 
+    const sheetUrl =
+      process.env.GOOGLE_SHEET_PURCHASE_URL ||
+      process.env.GOOGLE_SHEET_MAIN_URL ||
+      process.env.GOOGLE_SHEET_URL ||
+      "https://script.google.com/macros/s/AKfycbw3g3cvD8EyWuaSIitndh3saEYpDZwieoyEFM2FJhGVxPcqIBUPobj_dUDkeE52QOV6/exec";
+
     if (!googleSheetSuccess) {
+      const canSyncSheet = await orderStore.claimSheetSyncLock(order.id);
+      if (!canSyncSheet) {
+        console.log(
+          `[Fulfillment] Google Sheet sync already claimed/completed for ${displayOrderId}.`
+        );
+        const refreshed = await orderStore.getOrderById(order.id);
+        googleSheetSuccess = Boolean(refreshed?.fulfillment?.googleSheetSynced);
+      } else {
+        try {
+          const timestamp = new Date().toLocaleString("en-IN", {
+            timeZone: "Asia/Kolkata",
+            dateStyle: "medium",
+            timeStyle: "medium",
+          });
+
+          const sheetPayload = {
+            type: "PURCHASE",
+            timestamp,
+            orderId: displayOrderId,
+            checkoutOrderId: order.id,
+            paymentId: order.payment.razorpayPaymentId || "N/A",
+            paymentMethod:
+              order.payment.method === "COD_ADVANCE"
+                ? "10% Cash on Delivery"
+                : order.payment.method === "EMI"
+                ? "No Cost EMI"
+                : "Full Online Payment",
+            waybill: resolvedWaybill || "PENDING",
+            delhiveryWaybill: courierName === "Delhivery" ? resolvedWaybill || "PENDING" : "",
+            shiprocketWaybill: courierName !== "Delhivery" ? resolvedWaybill || "PENDING" : "",
+            courier: courierName,
+            fullName: order.customer.fullName,
+            email: order.customer.email || "N/A",
+            phone: order.customer.phone,
+            altPhone: order.customer.altPhone || "N/A",
+            alternatePhone: order.customer.altPhone || "N/A",
+            deliveryAddress: order.customer.shippingAddress,
+            city: order.customer.city,
+            state: order.customer.state,
+            pincode: order.customer.pincode,
+            gstNumber: order.customer.gstNumber || "N/A",
+            product: `${resolvedProductName} (${primaryItem.color || "Yellow"})`,
+            quantity: primaryItem.quantity,
+            amount: finalTotalInINR,
+            advanceAmount,
+            codBalance,
+            codFee: codFeeInINR,
+            status: isCod ? "10% Advance Paid - COD Balance Pending" : "Paid & Confirmed",
+          };
+
+          const sheetRes = await fetch(sheetUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(sheetPayload),
+            redirect: "follow",
+            signal: AbortSignal.timeout(10000),
+          });
+
+          const rawText = await sheetRes.text().catch(() => "");
+          let parsed: any = null;
+          try {
+            parsed = rawText ? JSON.parse(rawText) : null;
+          } catch {
+            parsed = null;
+          }
+
+          if (sheetRes.ok && parsed?.success !== false) {
+            googleSheetSuccess = true;
+            await orderStore.markSheetSyncResult(order.id, true, {
+              waybill: resolvedWaybill,
+              shipmentId: resolvedShipmentId,
+              courier: courierName,
+            });
+            console.log(`[Fulfillment] Google Sheet logged for ${displayOrderId}`);
+          } else {
+            await orderStore.markSheetSyncResult(order.id, false);
+            console.error("[Fulfillment] Google Sheet non-success response:", sheetRes.status, rawText);
+          }
+        } catch (sheetErr: any) {
+          await orderStore.markSheetSyncResult(order.id, false).catch(() => {});
+          console.error("[Fulfillment] Google Sheet sync failed:", sheetErr?.message || sheetErr);
+        }
+      }
+    } else if (resolvedWaybill && resolvedWaybill !== order.fulfillment.waybill) {
       try {
-        const sheetUrl =
-          process.env.GOOGLE_SHEET_PURCHASE_URL ||
-          process.env.GOOGLE_SHEET_MAIN_URL ||
-          process.env.GOOGLE_SHEET_URL ||
-          "https://script.google.com/macros/s/AKfycbw3g3cvD8EyWuaSIitndh3saEYpDZwieoyEFM2FJhGVxPcqIBUPobj_dUDkeE52QOV6/exec";
-
-        const timestamp = new Date().toLocaleString("en-IN", {
-          timeZone: "Asia/Kolkata",
-          dateStyle: "medium",
-          timeStyle: "medium",
-        });
-
-        const sheetPayload = {
-          type: "PURCHASE",
-          timestamp,
-          orderId: displayOrderId,
-          checkoutOrderId: order.id,
-          paymentId: order.payment.razorpayPaymentId || "N/A",
-          paymentMethod:
-            order.payment.method === "COD_ADVANCE"
-              ? "10% Cash on Delivery"
-              : order.payment.method === "EMI"
-              ? "No Cost EMI"
-              : "Full Online Payment",
-          waybill: resolvedWaybill || "PENDING",
-          delhiveryWaybill: courierName === "Delhivery" ? resolvedWaybill || "PENDING" : "",
-          shiprocketWaybill: courierName !== "Delhivery" ? resolvedWaybill || "PENDING" : "",
-          courier: courierName,
-          fullName: order.customer.fullName,
-          email: order.customer.email || "N/A",
-          phone: order.customer.phone,
-          altPhone: order.customer.altPhone || "N/A",
-          alternatePhone: order.customer.altPhone || "N/A",
-          deliveryAddress: order.customer.shippingAddress,
-          city: order.customer.city,
-          state: order.customer.state,
-          pincode: order.customer.pincode,
-          gstNumber: order.customer.gstNumber || "N/A",
-          product: `${primaryItem.productName} (${primaryItem.color})`,
-          quantity: primaryItem.quantity,
-          amount: finalTotalInINR,
-          advanceAmount,
-          codBalance,
-          codFee: codFeeInINR,
-          status: isCod ? "10% Advance Paid - COD Balance Pending" : "Paid & Confirmed",
-        };
-
-        const sheetRes = await fetch(sheetUrl, {
+        await fetch(sheetUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(sheetPayload),
+          body: JSON.stringify({
+            type: "UPDATE_WAYBILL",
+            orderId: displayOrderId,
+            checkoutOrderId: order.id,
+            waybill: resolvedWaybill,
+            delhiveryWaybill: courierName === "Delhivery" ? resolvedWaybill : "",
+            shiprocketWaybill: courierName !== "Delhivery" ? resolvedWaybill : "",
+            courier: courierName,
+            timestamp: new Date().toISOString(),
+          }),
           redirect: "follow",
-          signal: AbortSignal.timeout(10000),
+          signal: AbortSignal.timeout(8000),
         });
-
-        const rawText = await sheetRes.text().catch(() => "");
-        let parsed: any = null;
-        try {
-          parsed = rawText ? JSON.parse(rawText) : null;
-        } catch {
-          parsed = null;
-        }
-
-        if (sheetRes.ok && parsed?.success !== false) {
-          googleSheetSuccess = true;
-          console.log(`[Fulfillment] Google Sheet logged for ${displayOrderId}`);
-        } else {
-          console.error("[Fulfillment] Google Sheet non-success response:", sheetRes.status, rawText);
-        }
       } catch (sheetErr: any) {
-        console.error("[Fulfillment] Google Sheet sync failed:", sheetErr?.message || sheetErr);
+        console.warn("[Fulfillment] Google Sheet waybill update warning:", sheetErr?.message || sheetErr);
       }
     }
   };
@@ -371,6 +465,17 @@ export async function executeOrderFulfillment(orderId: string): Promise<Fulfillm
   // Channel B: Razorpay Official Invoice + Direct HTML Tax Invoice Email
   const invoiceTask = async () => {
     if (razorpayInvoiceId && invoiceEmailSent) return;
+    const canRunInvoice = await orderStore.claimChannelLock(order.id, "INVOICE");
+    if (!canRunInvoice) {
+      const refreshed = await orderStore.getOrderById(order.id);
+      if (refreshed?.payment?.razorpayInvoiceId) razorpayInvoiceId = refreshed.payment.razorpayInvoiceId;
+      if (refreshed?.payment?.razorpayInvoiceUrl || refreshed?.payment?.invoiceUrl) {
+        razorpayInvoiceUrl = refreshed.payment.razorpayInvoiceUrl || refreshed.payment.invoiceUrl;
+      }
+      if (refreshed?.fulfillment?.invoiceEmailSent) invoiceEmailSent = true;
+      return;
+    }
+    let channelDone = false;
     try {
       const invRes = await withTimeout(
         createAndIssueRazorpayInvoice(orderForDownstream, order.payment.razorpayPaymentId, {
@@ -382,8 +487,12 @@ export async function executeOrderFulfillment(orderId: string): Promise<Fulfillm
       if (invRes.invoiceId) razorpayInvoiceId = invRes.invoiceId;
       if (invRes.invoiceUrl) razorpayInvoiceUrl = invRes.invoiceUrl;
       if (invRes.invoiceEmailSent) invoiceEmailSent = true;
+      const needsEmail = Boolean(order.customer?.email?.includes("@"));
+      channelDone = Boolean(razorpayInvoiceId) && (!needsEmail || invoiceEmailSent);
     } catch (err: any) {
       console.warn("[Fulfillment] Invoice task warning:", err?.message || err);
+    } finally {
+      await orderStore.markChannelResult(order.id, "INVOICE", channelDone).catch(() => {});
     }
   };
 
@@ -393,6 +502,13 @@ export async function executeOrderFulfillment(orderId: string): Promise<Fulfillm
     const aisensyApiKey = process.env.AISENSY_API_KEY;
     const aisensyCampaign = process.env.AISENSY_CAMPAIGN_NAME || "order_confirmation_2";
     if (!aisensyApiKey || !order.customer.phone) return;
+
+    const canSendWa = await orderStore.claimChannelLock(order.id, "WHATSAPP");
+    if (!canSendWa) {
+      const refreshed = await orderStore.getOrderById(order.id);
+      whatsappSuccess = Boolean(refreshed?.fulfillment?.whatsappSent);
+      return;
+    }
 
     try {
       const cleanPhone = order.customer.phone.replace(/\D/g, "");
@@ -435,7 +551,7 @@ export async function executeOrderFulfillment(orderId: string): Promise<Fulfillm
           userName: sanitizeWhatsAppParam(order.customer.fullName, "Customer"),
           templateParams: [
             sanitizeWhatsAppParam(order.customer.fullName, "Customer"),
-            sanitizeWhatsAppParam(`${primaryItem.productName} (${primaryItem.color})`, "AquaForce 1400"),
+            sanitizeWhatsAppParam(`${resolvedProductName} (${primaryItem.color || "Yellow"})`, "AquaForce 1400"),
             sanitizeWhatsAppParam(String(primaryItem.quantity), "1"),
             sanitizeWhatsAppParam(displayOrderId, "-"),
             fullAddress,
@@ -449,9 +565,14 @@ export async function executeOrderFulfillment(orderId: string): Promise<Fulfillm
       });
       if (waRes.ok) {
         whatsappSuccess = true;
+      } else {
+        const errBody = await waRes.text().catch(() => "");
+        console.error("[Fulfillment] AiSensy WhatsApp non-OK:", waRes.status, errBody);
       }
     } catch (waErr: any) {
       console.error("[Fulfillment] AiSensy WhatsApp failed:", waErr?.message || waErr);
+    } finally {
+      await orderStore.markChannelResult(order.id, "WHATSAPP", whatsappSuccess).catch(() => {});
     }
   };
 
@@ -461,6 +582,13 @@ export async function executeOrderFulfillment(orderId: string): Promise<Fulfillm
     const smsAuthKey = process.env.YOURBULKSMS_AUTH_KEY;
     if (!smsAuthKey || !order.customer.phone) return;
 
+    const canSendSms = await orderStore.claimChannelLock(order.id, "SMS");
+    if (!canSendSms) {
+      const refreshed = await orderStore.getOrderById(order.id);
+      smsSuccess = Boolean(refreshed?.fulfillment?.smsSent);
+      return;
+    }
+
     try {
       let cleanPhone = order.customer.phone.replace(/\D/g, "");
       if (cleanPhone.length === 10) cleanPhone = `91${cleanPhone}`;
@@ -469,7 +597,7 @@ export async function executeOrderFulfillment(orderId: string): Promise<Fulfillm
       const templateId = process.env.YOURBULKSMS_TEMPLATE_ID || "";
       const formattedAmount = finalTotalInINR.toLocaleString("en-IN");
 
-      const message = `Dear ${order.customer.fullName}, your order #${displayOrderId} for ${primaryItem.productName} (Rs.${formattedAmount}) has been confirmed! Thank you for choosing Promec India.`;
+      const message = `Dear ${order.customer.fullName}, your order #${displayOrderId} for ${resolvedProductName} (Rs.${formattedAmount}) has been confirmed! Thank you for choosing Promec India.`;
 
       const smsUrl = new URL("http://control.yourbulksms.com/api/sendhttp.php");
       smsUrl.searchParams.append("authkey", smsAuthKey);
@@ -487,37 +615,51 @@ export async function executeOrderFulfillment(orderId: string): Promise<Fulfillm
       if (smsRes.ok) smsSuccess = true;
     } catch (smsErr: any) {
       console.error("[Fulfillment] SMS sending failed:", smsErr?.message || smsErr);
+    } finally {
+      await orderStore.markChannelResult(order.id, "SMS", smsSuccess).catch(() => {});
     }
   };
 
-  // Execute Channel A (Logistics+Sheet) & Channel B (Razorpay+Tax Email) & WhatsApp & SMS concurrently
+  // Stage 1: Automated Order Confirmation (WhatsApp + SMS + Confirmation Email) & GST Tax Invoice Email
   await Promise.allSettled([
-    logisticsAndSheetTask(),
-    invoiceTask(),
     whatsappTask(),
     smsTask(),
+    invoiceTask(),
   ]);
 
-  // Channel E: Confirmation Email (includes waybill + official invoice URL once ready)
   if (!emailSuccess && order.customer.email) {
-    emailSuccess = await sendConfirmationEmailHtml({
-      to: order.customer.email,
-      customerName: order.customer.fullName,
-      displayOrderId,
-      productName: primaryItem.productName,
-      color: primaryItem.color,
-      quantity: primaryItem.quantity,
-      grandTotal: finalTotalInINR,
-      advanceAmount,
-      codBalance,
-      isCod,
-      address: `${order.customer.shippingAddress}, ${order.customer.city}, ${order.customer.state} - ${order.customer.pincode}`,
-      waybill: resolvedWaybill,
-      invoiceUrl: razorpayInvoiceUrl,
-    });
+    const canSendConfEmail = await orderStore.claimChannelLock(order.id, "CONF_EMAIL");
+    if (!canSendConfEmail) {
+      const refreshed = await orderStore.getOrderById(order.id);
+      emailSuccess = Boolean(refreshed?.fulfillment?.emailSent);
+    } else {
+      try {
+        emailSuccess = await sendConfirmationEmailHtml({
+          to: order.customer.email,
+          customerName: order.customer.fullName,
+          orderId: order.id,
+          displayOrderId,
+          productName: resolvedProductName,
+          color: primaryItem.color,
+          quantity: primaryItem.quantity,
+          grandTotal: finalTotalInINR,
+          advanceAmount,
+          codBalance,
+          isCod,
+          address: `${order.customer.shippingAddress}, ${order.customer.city}, ${order.customer.state} - ${order.customer.pincode}`,
+          waybill: resolvedWaybill,
+          invoiceUrl: razorpayInvoiceUrl,
+        });
+      } finally {
+        await orderStore.markChannelResult(order.id, "CONF_EMAIL", emailSuccess).catch(() => {});
+      }
+    }
   }
 
-  // Persist invoice fields cleanly onto order before marking fulfillment complete
+  // Stage 2: Automated Order Creation on Delhivery (with Shiprocket fallback) & Google Sheet Sync
+  await logisticsAndSheetTask();
+
+  // Persist invoice & fulfillment fields cleanly onto order
   const latestOrder = (await orderStore.getOrderById(order.id)) || order;
   await orderStore.updateOrder(order.id, {
     invoiceNumber: displayOrderId,
@@ -531,31 +673,42 @@ export async function executeOrderFulfillment(orderId: string): Promise<Fulfillm
     },
   });
 
+  const finalWaybill = resolvedWaybill || latestOrder.fulfillment?.waybill || "";
+  const finalFulfillmentStatus = finalWaybill ? "completed" : "failed";
+
   await orderStore.completeFulfillment(order.id, {
-    waybill: resolvedWaybill,
-    shipmentId: resolvedShipmentId,
-    courier: courierName,
-    googleSheetSynced: googleSheetSuccess,
-    emailSent: emailSuccess,
-    invoiceEmailSent,
-    whatsappSent: whatsappSuccess,
-    smsSent: smsSuccess,
-    invoiceGenerated: Boolean(razorpayInvoiceId),
-    error: fulfillmentError || undefined,
+    status: finalFulfillmentStatus,
+    waybill: finalWaybill || undefined,
+    shipmentId: resolvedShipmentId || latestOrder.fulfillment?.shipmentId,
+    courier: courierName || latestOrder.fulfillment?.courier,
+    googleSheetSynced: googleSheetSuccess || Boolean(latestOrder.fulfillment?.googleSheetSynced),
+    emailSent: emailSuccess || Boolean(latestOrder.fulfillment?.emailSent),
+    invoiceEmailSent: invoiceEmailSent || Boolean(latestOrder.fulfillment?.invoiceEmailSent),
+    whatsappSent: whatsappSuccess || Boolean(latestOrder.fulfillment?.whatsappSent),
+    smsSent: smsSuccess || Boolean(latestOrder.fulfillment?.smsSent),
+    invoiceGenerated:
+      Boolean(razorpayInvoiceId) || Boolean(latestOrder.fulfillment?.invoiceGenerated),
+    error: finalWaybill ? undefined : fulfillmentError || "Delhivery shipment not created",
   });
 
   console.log(
-    `[Fulfillment] Pipeline finished for ${displayOrderId}: sheet=${googleSheetSuccess}, taxEmail=${invoiceEmailSent}, confEmail=${emailSuccess}, waybill=${resolvedWaybill || "None"}`
+    `[Fulfillment] Pipeline finished for ${displayOrderId}: status=${finalFulfillmentStatus}, whatsapp=${whatsappSuccess}, confEmail=${emailSuccess}, taxEmail=${invoiceEmailSent}, sheet=${googleSheetSuccess}, waybill=${finalWaybill || "None"}`
   );
 
   return {
     success: true,
     invoiceNumber: displayOrderId,
-    waybill: resolvedWaybill,
+    waybill: finalWaybill,
     shipmentId: resolvedShipmentId,
     courier: courierName,
-    googleSheetSynced: googleSheetSuccess,
+    googleSheetSynced: googleSheetSuccess || Boolean(latestOrder.fulfillment?.googleSheetSynced),
     invoiceEmailSent,
-    error: fulfillmentError || undefined,
+    error: finalWaybill ? undefined : fulfillmentError || undefined,
   };
+  } catch (err: any) {
+    await orderStore
+      .failFulfillment(order.id, err?.message || "Unexpected fulfillment error")
+      .catch(() => {});
+    throw err;
+  }
 }

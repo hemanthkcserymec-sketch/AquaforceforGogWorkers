@@ -6,6 +6,8 @@ import { ensureOrderInvoiceNumber } from "@/lib/orderSequence";
 import { calculateOrderPricing } from "@/lib/pricing";
 import Razorpay from "razorpay";
 
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   try {
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
@@ -60,12 +62,18 @@ export async function POST(req: Request) {
     }
 
     const event = payload.event;
-    const eventId = payload.event_id || `${event}_${Date.now()}`;
-    console.log(`[Razorpay Webhook] Received event '${event}' (${eventId})`);
-
     const paymentEntity = payload.payload?.payment?.entity;
     const orderEntity = payload.payload?.order?.entity;
     const refundEntity = payload.payload?.refund?.entity;
+
+    const headerEventId = req.headers.get("x-razorpay-event-id")?.trim();
+    const entityId =
+      paymentEntity?.id || orderEntity?.id || refundEntity?.id || String(Date.now());
+    const eventId =
+      event === "payment.captured" || event === "order.paid"
+        ? `capture:${paymentEntity?.id || orderEntity?.id || headerEventId || Date.now()}`
+        : headerEventId || payload.event_id || `${event}:${entityId}`;
+    console.log(`[Razorpay Webhook] Received event '${event}' (${eventId})`);
 
     const rzpOrderId = paymentEntity?.order_id || orderEntity?.id;
     let order = rzpOrderId ? await orderStore.getOrderByRazorpayOrderId(rzpOrderId) : null;
@@ -197,26 +205,28 @@ export async function POST(req: Request) {
 
         const invoiceNumber = await ensureOrderInvoiceNumber(order.id);
 
-        await orderStore.updateOrder(order.id, {
-          invoiceNumber,
-          orderStatus: "confirmed",
-          payment: {
-            ...order.payment,
+        if (order.orderStatus !== "confirmed" || order.payment.status !== "captured") {
+          await orderStore.updateOrder(order.id, {
             invoiceNumber,
-            status: "captured",
-            mode: method || order.payment.mode,
-            razorpayPaymentId: payId,
-            amountPaidInPaise: order.payment.amountRequiredInPaise,
-            capturedAt: new Date().toISOString(),
-            ...(discountInINR > 0
-              ? {
-                  subventionDiscountInINR: discountInINR,
-                  netSettlementInINR: netSettlementInINR,
-                  isNoCostEmi: true,
-                }
-              : {}),
-          },
-        });
+            orderStatus: "confirmed",
+            payment: {
+              ...order.payment,
+              invoiceNumber,
+              status: "captured",
+              mode: method || order.payment.mode,
+              razorpayPaymentId: payId,
+              amountPaidInPaise: order.payment.amountRequiredInPaise,
+              capturedAt: order.payment.capturedAt || new Date().toISOString(),
+              ...(discountInINR > 0
+                ? {
+                    subventionDiscountInINR: discountInINR,
+                    netSettlementInINR: netSettlementInINR,
+                    isNoCostEmi: true,
+                  }
+                : {}),
+            },
+          });
+        }
 
         // Trigger fulfillment idempotently (handles GST Tax Invoice + Email + Sheet + Courier)
         await executeOrderFulfillment(order.id);

@@ -2525,7 +2525,10 @@ interface CheckoutSubmitOptions {
       };
 
       // 5. Handle Payment Success (Triggered after successful OTP authorization)
+      let hasHandledCardSuccess = false;
       const handlePaymentSuccess = async (response: any) => {
+        if (hasHandledCardSuccess) return;
+        hasHandledCardSuccess = true;
         paymentResponded = true;
         clearTimeout(processingTimeout);
         setIsVerifyingCardOtp(true);
@@ -2917,7 +2920,10 @@ interface CheckoutSubmitOptions {
         throw new Error("Razorpay Key ID is not configured on the server.");
       }
 
+      let hasHandledNetbankingSuccess = false;
       const onNetbankingSuccess = async (response: any) => {
+        if (hasHandledNetbankingSuccess) return;
+        hasHandledNetbankingSuccess = true;
         const payId = response.razorpay_payment_id || "";
         setPaymentId(payId);
         setIsProcessingPayment(false);
@@ -3087,6 +3093,7 @@ interface CheckoutSubmitOptions {
     advanceAmountPaid,
     totalAmount,
     codBalanceDue,
+    preVerifiedData,
   }: {
     orderId: string;
     razorpayOrderId: string;
@@ -3097,6 +3104,7 @@ interface CheckoutSubmitOptions {
     advanceAmountPaid: number;
     totalAmount: number;
     codBalanceDue: number;
+    preVerifiedData?: any;
   }) => {
     setPaymentId(payId);
     setIsProcessingPayment(false);
@@ -3105,20 +3113,23 @@ interface CheckoutSubmitOptions {
     let generatedWaybill = "";
 
     try {
-      const verifyRes = await fetch(getApiPath("/api/payments/verify"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          orderId,
-          razorpayOrderId,
-          razorpayPaymentId: payId,
-          razorpaySignature: signature,
-        }),
-      });
-      const verifyData = await verifyRes.json();
+      let verifyData = preVerifiedData;
+      if (!verifyData?.success) {
+        const verifyRes = await fetch(getApiPath("/api/payments/verify"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderId,
+            razorpayOrderId,
+            razorpayPaymentId: payId,
+            razorpaySignature: signature,
+          }),
+        });
+        verifyData = await verifyRes.json();
 
-      if (!verifyRes.ok || !verifyData?.success) {
-        throw new Error(verifyData?.error || "Payment verification failed.");
+        if (!verifyRes.ok || !verifyData?.success) {
+          throw new Error(verifyData?.error || "Payment verification failed.");
+        }
       }
 
       if (verifyData?.waybill) {
@@ -3193,6 +3204,7 @@ interface CheckoutSubmitOptions {
 
     const pollStartTime = Date.now();
     const maxDurationMs = durationSeconds * 1000;
+    let isPollInFlight = false;
 
     pollingIntervalRef.current = setInterval(async () => {
       const elapsedSecs = Math.floor((Date.now() - pollStartTime) / 1000);
@@ -3215,6 +3227,9 @@ interface CheckoutSubmitOptions {
         }
         return;
       }
+
+      if (isPollInFlight) return;
+      isPollInFlight = true;
 
       try {
         const verifyRes = await fetch(getApiPath("/api/payments/verify"), {
@@ -3243,6 +3258,7 @@ interface CheckoutSubmitOptions {
             advanceAmountPaid,
             totalAmount,
             codBalanceDue,
+            preVerifiedData: verifyData,
           });
         } else if (verifyData?.status === "failed") {
           if (pollingIntervalRef.current) {
@@ -3255,6 +3271,8 @@ interface CheckoutSubmitOptions {
         }
       } catch (pollErr) {
         console.warn("UPI status check error:", pollErr);
+      } finally {
+        isPollInFlight = false;
       }
     }, 2500);
   };

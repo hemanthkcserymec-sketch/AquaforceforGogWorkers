@@ -10,8 +10,15 @@ function escapeHtml(value?: string): string {
     .replace(/'/g, "&#39;");
 }
 
+function formatPlain(value: number): string {
+  return (Number.isFinite(value) ? value : 0).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
 export function generateInvoiceEmailSubject(invoice: InvoiceDetails): string {
-  return `Tax Invoice ${invoice.invoiceNumber} — PROMEC Aquaforce Commercial Order`;
+  return `Tax Invoice ${invoice.invoiceNumber} — ${COMPANY_DETAILS.legalName}`;
 }
 
 export function generateInvoiceEmailHtml(
@@ -25,96 +32,128 @@ export function generateInvoiceEmailHtml(
     invoice.invoiceNumber
   )}?orderId=${encodeURIComponent(invoice.orderId)}`;
 
-  const statusBadge =
-    invoice.paymentStatus === "PARTIAL_COD"
-      ? `<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:700;font-size:11px;border:1px solid #f59e0b;">COD ADVANCE PAID • BALANCE DUE ON DELIVERY</span>`
-      : invoice.paymentStatus === "PAID"
-      ? `<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#dcfce7;color:#166534;font-weight:700;font-size:11px;border:1px solid #22c55e;">PAID IN FULL</span>`
-      : `<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#f1f5f9;color:#334155;font-weight:700;font-size:11px;">${escapeHtml(
-          invoice.paymentStatus
-        )}</span>`;
+  const goodsItems = invoice.items.filter((i) => i.hsnSac !== "996812");
+  const chargeItems = invoice.items.filter((i) => i.hsnSac === "996812");
 
-  const itemRowsHtml = invoice.items
-    .map((item) => {
-      const taxCols = invoice.isIntraState
-        ? `<td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-size:12px;color:#334155;">${formatINR(
-            item.cgst
-          )}<br><span style="color:#64748b;font-size:10px;">@ ${item.cgstRate}%</span></td>
-           <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-size:12px;color:#334155;">${formatINR(
-             item.sgst
-           )}<br><span style="color:#64748b;font-size:10px;">@ ${item.sgstRate}%</span></td>`
-        : `<td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-size:12px;color:#334155;">${formatINR(
-            item.igst
-          )}<br><span style="color:#64748b;font-size:10px;">@ ${item.igstRate}%</span></td>`;
-
-      return `
-        <tr>
-          <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#0f172a;">${item.srNo}</td>
-          <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#0f172a;">
-            <strong style="display:block;color:#0f172a;">${escapeHtml(item.name)}</strong>
-            <span style="color:#64748b;font-size:11px;">${escapeHtml(item.description)}</span>
-          </td>
-          <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:center;font-size:12px;color:#334155;">${escapeHtml(
-            item.hsnSac
-          )}</td>
-          <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:center;font-size:12px;color:#0f172a;">${
-            item.qty
-          }</td>
-          <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-size:12px;color:#334155;">${formatINR(
-            item.taxableValue
-          )}</td>
-          ${taxCols}
-          <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:right;font-size:12px;font-weight:700;color:#0f172a;">${formatINR(
-            item.total
-          )}</td>
-        </tr>
-      `;
-    })
+  const goodsRowsHtml = goodsItems
+    .map(
+      (item) => `
+      <tr>
+        <td style="padding:8px 6px;border-right:1px solid #94a3b8;text-align:center;vertical-align:top;">${item.srNo}</td>
+        <td style="padding:8px 6px;border-right:1px solid #94a3b8;vertical-align:top;">
+          <strong style="color:#0f172a;">${escapeHtml(item.name)}</strong><br/>
+          <span style="color:#475569;font-size:10.5px;">${escapeHtml(item.description)}</span>
+        </td>
+        <td style="padding:8px 6px;border-right:1px solid #94a3b8;text-align:center;vertical-align:top;font-family:monospace;">${escapeHtml(item.hsnSac)}</td>
+        <td style="padding:8px 6px;border-right:1px solid #94a3b8;text-align:center;vertical-align:top;font-weight:700;">${item.qty} ${escapeHtml(item.unitLabel)}</td>
+        <td style="padding:8px 6px;border-right:1px solid #94a3b8;text-align:right;vertical-align:top;font-family:monospace;">${formatPlain(item.baseRateExGst)}</td>
+        <td style="padding:8px 6px;border-right:1px solid #94a3b8;text-align:center;vertical-align:top;">${escapeHtml(item.unitLabel)}</td>
+        <td style="padding:8px 6px;border-right:1px solid #94a3b8;text-align:center;vertical-align:top;">${item.discountPercent > 0 ? `${item.discountPercent} %` : "-"}</td>
+        <td style="padding:8px 6px;text-align:right;vertical-align:top;font-weight:700;font-family:monospace;">${formatPlain(item.taxableValue)}</td>
+      </tr>
+    `
+    )
     .join("");
 
-  const taxHeadersHtml = invoice.isIntraState
-    ? `<th style="padding:10px 8px;text-align:right;font-size:11px;color:#475569;text-transform:uppercase;">CGST (9%)</th>
-       <th style="padding:10px 8px;text-align:right;font-size:11px;color:#475569;text-transform:uppercase;">SGST (9%)</th>`
-    : `<th style="padding:10px 8px;text-align:right;font-size:11px;color:#475569;text-transform:uppercase;">IGST (18%)</th>`;
-
-  const codBreakdownHtml = invoice.isCod
-    ? `
-      <div style="margin-top:16px;padding:14px 16px;background:#fffbeb;border:1px solid #fbbf24;border-radius:8px;">
-        <div style="font-size:12px;font-weight:700;color:#92400e;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;">
-          Cash on Delivery (COD) Payment Split
-        </div>
-        <table width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;">
-          <tr>
-            <td style="padding:3px 0;color:#78350f;">Total Tax Invoice Value (Incl. GST${
-              invoice.codFee > 0 ? " & COD Fee" : ""
-            }):</td>
-            <td style="padding:3px 0;text-align:right;font-weight:700;color:#0f172a;">${formatINR(
-              invoice.grandTotal
-            )}</td>
-          </tr>
-          <tr>
-            <td style="padding:3px 0;color:#166534;">Less: Online Advance Paid (Received):</td>
-            <td style="padding:3px 0;text-align:right;font-weight:700;color:#166534;">- ${formatINR(
-              invoice.advancePaid
-            )}</td>
-          </tr>
-          <tr>
-            <td style="padding:6px 0 0 0;border-top:1px dashed #f59e0b;font-weight:800;color:#b45309;">Balance Payable on Delivery (COD):</td>
-            <td style="padding:6px 0 0 0;border-top:1px dashed #f59e0b;text-align:right;font-size:15px;font-weight:800;color:#b45309;">${formatINR(
-              invoice.balanceDue
-            )}</td>
-          </tr>
-        </table>
-      </div>
+  const chargesRowsHtml = chargeItems
+    .map(
+      (charge) => `
+      <tr>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:right;font-weight:700;">${escapeHtml(charge.name)}</td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:center;font-family:monospace;">${escapeHtml(charge.hsnSac)}</td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;text-align:right;font-weight:700;font-family:monospace;">${formatPlain(charge.taxableValue)}</td>
+      </tr>
     `
-    : "";
+    )
+    .join("");
+
+  const outputTaxRowsHtml = invoice.isIntraState
+    ? `
+      <tr>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:right;font-weight:700;font-style:italic;">OUTPUT CGST</td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:right;">9</td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:center;">%</td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;text-align:right;font-weight:700;font-family:monospace;">${formatPlain(invoice.totalCgst)}</td>
+      </tr>
+      <tr>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:right;font-weight:700;font-style:italic;">OUTPUT SGST</td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:right;">9</td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:center;">%</td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;text-align:right;font-weight:700;font-family:monospace;">${formatPlain(invoice.totalSgst)}</td>
+      </tr>
+    `
+    : `
+      <tr>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:right;font-weight:700;font-style:italic;">OUTPUT IGST</td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:right;">18</td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:center;">%</td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;text-align:right;font-weight:700;font-family:monospace;">${formatPlain(invoice.totalIgst)}</td>
+      </tr>
+    `;
+
+  const roundOffRowHtml =
+    invoice.roundOff !== 0
+      ? `
+      <tr>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:right;font-weight:700;">ROUND OFF</td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;border-right:1px solid #94a3b8;"></td>
+        <td style="padding:4px 6px;text-align:right;font-weight:700;font-family:monospace;">${formatPlain(invoice.roundOff)}</td>
+      </tr>
+    `
+      : "";
+
+  const taxAnalysisRowsHtml = invoice.taxAnalysis
+    .map((row) =>
+      invoice.isIntraState
+        ? `
+      <tr style="border-bottom:1px solid #cbd5e1;">
+        <td style="padding:5px 6px;border-right:1px solid #94a3b8;text-align:center;font-family:monospace;">${escapeHtml(row.hsnSac)}</td>
+        <td style="padding:5px 6px;border-right:1px solid #94a3b8;text-align:right;font-family:monospace;">${formatPlain(row.taxableValue)}</td>
+        <td style="padding:5px 6px;border-right:1px solid #94a3b8;text-align:center;">${row.cgstRate}%</td>
+        <td style="padding:5px 6px;border-right:1px solid #94a3b8;text-align:right;font-family:monospace;">${formatPlain(row.cgst)}</td>
+        <td style="padding:5px 6px;border-right:1px solid #94a3b8;text-align:center;">${row.sgstRate}%</td>
+        <td style="padding:5px 6px;border-right:1px solid #94a3b8;text-align:right;font-family:monospace;">${formatPlain(row.sgst)}</td>
+        <td style="padding:5px 6px;text-align:right;font-family:monospace;font-weight:700;">${formatPlain(row.totalTax)}</td>
+      </tr>
+    `
+        : `
+      <tr style="border-bottom:1px solid #cbd5e1;">
+        <td style="padding:5px 6px;border-right:1px solid #94a3b8;text-align:center;font-family:monospace;">${escapeHtml(row.hsnSac)}</td>
+        <td style="padding:5px 6px;border-right:1px solid #94a3b8;text-align:right;font-family:monospace;">${formatPlain(row.taxableValue)}</td>
+        <td style="padding:5px 6px;border-right:1px solid #94a3b8;text-align:center;">${row.igstRate}%</td>
+        <td style="padding:5px 6px;border-right:1px solid #94a3b8;text-align:right;font-family:monospace;">${formatPlain(row.igst)}</td>
+        <td style="padding:5px 6px;text-align:right;font-family:monospace;font-weight:700;">${formatPlain(row.totalTax)}</td>
+      </tr>
+    `
+    )
+    .join("");
 
   const razorpayButtonHtml = invoice.onlineInvoiceUrl
     ? `<a href="${escapeHtml(
         invoice.onlineInvoiceUrl
-      )}" target="_blank" style="display:inline-block;margin-right:10px;margin-bottom:8px;padding:11px 18px;background:#0891b2;color:#ffffff;text-decoration:none;font-size:13px;font-weight:700;border-radius:6px;">
-         View Razorpay Official Invoice
-       </a>`
+      )}" target="_blank" style="display:inline-block;margin-right:8px;margin-bottom:6px;padding:9px 16px;background:#0891b2;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;border-radius:6px;">View Razorpay Official Invoice</a>`
     : "";
 
   return `<!DOCTYPE html>
@@ -124,242 +163,285 @@ export function generateInvoiceEmailHtml(
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(generateInvoiceEmailSubject(invoice))}</title>
 </head>
-<body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:24px 12px;">
+<body style="margin:0;padding:16px 8px;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a;font-size:11px;line-height:1.4;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="max-width:740px;margin:0 auto;background:#ffffff;border:1px solid #64748b;border-collapse:collapse;">
     <tr>
-      <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:680px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;">
-          <!-- Header -->
+      <td colspan="2" style="text-align:center;font-weight:800;font-size:13px;padding:6px 10px;background:#f8fafc;border-bottom:1px solid #64748b;">
+        Tax Invoice
+      </td>
+    </tr>
+
+    <!-- Seller + Consignee + Buyer & Right Metadata -->
+    <tr>
+      <td width="50%" valign="top" style="border-right:1px solid #64748b;border-bottom:1px solid #64748b;padding:0;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
           <tr>
-            <td style="background:#0f172a;padding:20px 24px;color:#ffffff;">
+            <td style="padding:10px;border-bottom:1px solid #64748b;">
               <table width="100%" cellpadding="0" cellspacing="0">
                 <tr>
-                  <td style="vertical-align:middle;">
-                    <img src="${escapeHtml(
-                      resolvedLogo
-                    )}" alt="AMEC PROMEC" width="44" height="44" style="vertical-align:middle;border-radius:6px;margin-right:12px;" />
-                    <span style="display:inline-block;vertical-align:middle;">
-                      <strong style="display:block;font-size:16px;letter-spacing:0.4px;color:#ffffff;">${escapeHtml(
-                        COMPANY_DETAILS.legalName
-                      )}</strong>
-                      <span style="font-size:12px;color:#38bdf8;font-weight:600;">PROMEC Aquaforce — Commercial Fleet Edition</span>
-                    </span>
+                  <td width="58" valign="top">
+                    <img src="${escapeHtml(resolvedLogo)}" alt="AMEC" width="50" height="50" style="display:block;border-radius:4px;" />
                   </td>
-                  <td align="right" style="vertical-align:middle;">
-                    <div style="font-size:18px;font-weight:800;letter-spacing:1px;color:#38bdf8;">TAX INVOICE</div>
-                    <div style="font-size:10px;color:#94a3b8;text-transform:uppercase;">Original for Recipient</div>
+                  <td valign="top" style="font-size:10.5px;color:#334155;">
+                    <div style="font-size:12.5px;font-weight:800;color:#0f172a;">${escapeHtml(COMPANY_DETAILS.legalName)}</div>
+                    <div>${escapeHtml(COMPANY_DETAILS.address)}</div>
+                    <div><strong>Contact:</strong> ${escapeHtml(COMPANY_DETAILS.phone)} | <strong>E-Mail:</strong> ${escapeHtml(COMPANY_DETAILS.email)}</div>
+                    <div><strong>GSTIN/UIN:</strong> <strong style="color:#0f172a;">${escapeHtml(COMPANY_DETAILS.gstin)}</strong> | <strong>CIN:</strong> ${escapeHtml(COMPANY_DETAILS.cin)}</div>
+                    <div><strong>State Name:</strong> ${escapeHtml(COMPANY_DETAILS.stateName)}, <strong>Code:</strong> ${escapeHtml(COMPANY_DETAILS.stateCode)}</div>
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
-
-          <!-- Seller + Invoice Meta -->
           <tr>
-            <td style="padding:20px 24px;border-bottom:1px solid #e2e8f0;">
-              <table width="100%" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td width="55%" style="vertical-align:top;padding-right:12px;font-size:12px;color:#475569;line-height:1.6;">
-                    <strong style="color:#0f172a;font-size:13px;">Sold By: ${escapeHtml(
-                      COMPANY_DETAILS.legalName
-                    )}</strong><br/>
-                    ${escapeHtml(COMPANY_DETAILS.address)}<br/>
-                    GSTIN: <strong style="color:#0f172a;">${escapeHtml(
-                      COMPANY_DETAILS.gstin
-                    )}</strong> | CIN: ${escapeHtml(COMPANY_DETAILS.cin)}<br/>
-                    Email: ${escapeHtml(COMPANY_DETAILS.email)} | Helpline: ${escapeHtml(
-    COMPANY_DETAILS.phone
-  )}
-                  </td>
-                  <td width="45%" style="vertical-align:top;background:#f8fafc;padding:12px;border-radius:8px;border:1px solid #e2e8f0;font-size:12px;line-height:1.6;">
-                    <div><span style="color:#64748b;">Invoice No:</span> <strong style="color:#0891b2;font-size:13px;">${escapeHtml(
-                      invoice.invoiceNumber
-                    )}</strong></div>
-                    <div><span style="color:#64748b;">Invoice Date:</span> <strong>${escapeHtml(
-                      invoice.invoiceDate
-                    )}</strong></div>
-                    <div><span style="color:#64748b;">Checkout Ref:</span> <span style="font-family:monospace;font-size:11px;">${escapeHtml(
-                      invoice.orderId
-                    )}</span></div>
-                    ${
-                      invoice.razorpayPaymentId
-                        ? `<div><span style="color:#64748b;">Payment ID:</span> <span style="font-family:monospace;font-size:11px;">${escapeHtml(
-                            invoice.razorpayPaymentId
-                          )}</span></div>`
-                        : ""
-                    }
-                    <div style="margin-top:6px;">${statusBadge}</div>
-                  </td>
-                </tr>
-              </table>
+            <td style="padding:10px;border-bottom:1px solid #64748b;font-size:10.5px;">
+              <div style="font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;">Consignee (Ship to)</div>
+              ${invoice.companyName ? `<div style="font-weight:700;color:#0f172a;">${escapeHtml(invoice.companyName)}</div>` : ""}
+              <div style="font-weight:700;color:#0f172a;">${escapeHtml(invoice.customerName)}</div>
+              <div>${escapeHtml(invoice.shippingAddress)}</div>
+              <div>${escapeHtml(invoice.city)}, ${escapeHtml(invoice.state)} - ${escapeHtml(invoice.pincode)}</div>
+              <div>Mo: <strong>${escapeHtml(invoice.customerPhone)}</strong>${invoice.customerAltPhone ? `, Alt: ${escapeHtml(invoice.customerAltPhone)}` : ""}</div>
+              ${invoice.customerEmail ? `<div>${escapeHtml(invoice.customerEmail)}</div>` : ""}
+              ${invoice.customerGstin ? `<div><strong>GSTIN/UIN:</strong> <strong>${escapeHtml(invoice.customerGstin)}</strong></div>` : ""}
+              <div>State Name: <strong>${escapeHtml(invoice.state)}</strong> &nbsp; Code: <strong>${escapeHtml(invoice.stateCode)}</strong></div>
             </td>
           </tr>
-
-          <!-- Billing & Shipping -->
           <tr>
-            <td style="padding:18px 24px;border-bottom:1px solid #e2e8f0;">
-              <table width="100%" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td width="52%" style="vertical-align:top;padding-right:12px;font-size:12px;line-height:1.6;">
-                    <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:4px;">Billed &amp; Shipped To</div>
-                    <strong style="font-size:13px;color:#0f172a;">${escapeHtml(
-                      invoice.customerName
-                    )}</strong><br/>
-                    ${
-                      invoice.companyName
-                        ? `<span>${escapeHtml(invoice.companyName)}</span><br/>`
-                        : ""
-                    }
-                    ${escapeHtml(invoice.shippingAddress)}<br/>
-                    ${escapeHtml(invoice.city)}, ${escapeHtml(invoice.state)} - ${escapeHtml(
-    invoice.pincode
-  )}<br/>
-                    Phone: <strong>${escapeHtml(invoice.customerPhone)}</strong>
-                    ${
-                      invoice.customerEmail
-                        ? `<br/>Email: ${escapeHtml(invoice.customerEmail)}`
-                        : ""
-                    }
-                    ${
-                      invoice.customerGstin
-                        ? `<br/>Buyer GSTIN: <strong style="color:#0891b2;">${escapeHtml(
-                            invoice.customerGstin
-                          )}</strong>`
-                        : ""
-                    }
-                  </td>
-                  <td width="48%" style="vertical-align:top;font-size:12px;line-height:1.6;">
-                    <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:4px;">Supply &amp; Payment Info</div>
-                    <div><span style="color:#64748b;">Place of Supply:</span> <strong>${escapeHtml(
-                      invoice.placeOfSupply
-                    )}</strong></div>
-                    <div><span style="color:#64748b;">Supply Type:</span> <strong>${
-                      invoice.isIntraState
-                        ? "Intra-State (CGST + SGST)"
-                        : "Inter-State (IGST)"
-                    }</strong></div>
-                    <div><span style="color:#64748b;">Payment Mode:</span> <strong>${escapeHtml(
-                      invoice.paymentMethod
-                    )}</strong></div>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- Line Items -->
-          <tr>
-            <td style="padding:18px 24px;">
-              <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
-                <thead>
-                  <tr style="background:#f8fafc;border-bottom:2px solid #cbd5e1;">
-                    <th style="padding:10px 8px;text-align:left;font-size:11px;color:#475569;text-transform:uppercase;">#</th>
-                    <th style="padding:10px 8px;text-align:left;font-size:11px;color:#475569;text-transform:uppercase;">Item &amp; Description</th>
-                    <th style="padding:10px 8px;text-align:center;font-size:11px;color:#475569;text-transform:uppercase;">HSN/SAC</th>
-                    <th style="padding:10px 8px;text-align:center;font-size:11px;color:#475569;text-transform:uppercase;">Qty</th>
-                    <th style="padding:10px 8px;text-align:right;font-size:11px;color:#475569;text-transform:uppercase;">Taxable</th>
-                    ${taxHeadersHtml}
-                    <th style="padding:10px 8px;text-align:right;font-size:11px;color:#475569;text-transform:uppercase;">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${itemRowsHtml}
-                </tbody>
-              </table>
-
-              <!-- Totals -->
-              <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;">
-                <tr>
-                  <td width="52%" style="vertical-align:top;padding-right:16px;font-size:11px;color:#475569;">
-                    <strong style="color:#0f172a;text-transform:uppercase;">Amount in Words:</strong><br/>
-                    <span style="font-style:italic;color:#1e293b;">${escapeHtml(
-                      invoice.amountInWords
-                    )}</span>
-                  </td>
-                  <td width="48%" style="vertical-align:top;">
-                    <table width="100%" cellpadding="0" cellspacing="0" style="font-size:12px;">
-                      <tr>
-                        <td style="padding:4px 0;color:#64748b;">Taxable Value:</td>
-                        <td style="padding:4px 0;text-align:right;font-weight:600;">${formatINR(
-                          invoice.taxableSubtotal
-                        )}</td>
-                      </tr>
-                      ${
-                        invoice.isIntraState
-                          ? `
-                            <tr>
-                              <td style="padding:4px 0;color:#64748b;">CGST (9%):</td>
-                              <td style="padding:4px 0;text-align:right;font-weight:600;">${formatINR(
-                                invoice.totalCgst
-                              )}</td>
-                            </tr>
-                            <tr>
-                              <td style="padding:4px 0;color:#64748b;">SGST (9%):</td>
-                              <td style="padding:4px 0;text-align:right;font-weight:600;">${formatINR(
-                                invoice.totalSgst
-                              )}</td>
-                            </tr>
-                          `
-                          : `
-                            <tr>
-                              <td style="padding:4px 0;color:#64748b;">IGST (18%):</td>
-                              <td style="padding:4px 0;text-align:right;font-weight:600;">${formatINR(
-                                invoice.totalIgst
-                              )}</td>
-                            </tr>
-                          `
-                      }
-                      <tr>
-                        <td style="padding:8px 0 4px 0;border-top:2px solid #0f172a;font-size:14px;font-weight:800;color:#0f172a;">Grand Total (Incl. GST):</td>
-                        <td style="padding:8px 0 4px 0;border-top:2px solid #0f172a;text-align:right;font-size:15px;font-weight:800;color:#0f172a;">${formatINR(
-                          invoice.grandTotal
-                        )}</td>
-                      </tr>
-                      ${
-                        !invoice.isCod
-                          ? `
-                            <tr>
-                              <td style="padding:4px 0;color:#166534;font-weight:700;">Amount Paid Online:</td>
-                              <td style="padding:4px 0;text-align:right;color:#166534;font-weight:700;">${formatINR(
-                                invoice.amountPaid
-                              )}</td>
-                            </tr>
-                          `
-                          : ""
-                      }
-                    </table>
-                  </td>
-                </tr>
-              </table>
-
-              ${codBreakdownHtml}
-
-              <!-- Action Links -->
-              <div style="margin-top:20px;padding-top:16px;border-top:1px solid #e2e8f0;">
-                ${razorpayButtonHtml}
-                <a href="${escapeHtml(
-                  webInvoiceUrl
-                )}" target="_blank" style="display:inline-block;margin-bottom:8px;padding:11px 18px;background:#0f172a;color:#ffffff;text-decoration:none;font-size:13px;font-weight:700;border-radius:6px;">
-                  Print / Download Tax Invoice PDF
-                </a>
-              </div>
-            </td>
-          </tr>
-
-          <!-- Footer -->
-          <tr>
-            <td style="background:#f8fafc;padding:16px 24px;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;line-height:1.6;">
-              This is a computer-generated GST Tax Invoice issued by <strong>${escapeHtml(
-                COMPANY_DETAILS.legalName
-              )}</strong> and does not require a physical signature.<br/>
-              For fleet support or GST queries, call <strong>${escapeHtml(
-                COMPANY_DETAILS.phone
-              )}</strong> or email <a href="mailto:${escapeHtml(
-    COMPANY_DETAILS.email
-  )}" style="color:#0891b2;">${escapeHtml(COMPANY_DETAILS.email)}</a>.
+            <td style="padding:10px;font-size:10.5px;">
+              <div style="font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;">Buyer (Bill to)</div>
+              ${invoice.companyName ? `<div style="font-weight:700;color:#0f172a;">${escapeHtml(invoice.companyName)}</div>` : ""}
+              <div style="font-weight:700;color:#0f172a;">${escapeHtml(invoice.customerName)}</div>
+              <div>${escapeHtml(invoice.shippingAddress)}</div>
+              <div>${escapeHtml(invoice.city)}, ${escapeHtml(invoice.state)} - ${escapeHtml(invoice.pincode)}</div>
+              <div>Mo: <strong>${escapeHtml(invoice.customerPhone)}</strong></div>
+              ${invoice.customerEmail ? `<div>${escapeHtml(invoice.customerEmail)}</div>` : ""}
+              ${invoice.customerGstin ? `<div><strong>GSTIN/UIN:</strong> <strong>${escapeHtml(invoice.customerGstin)}</strong></div>` : ""}
+              <div>State Name: <strong>${escapeHtml(invoice.state)}</strong> &nbsp; Code: <strong>${escapeHtml(invoice.stateCode)}</strong></div>
             </td>
           </tr>
         </table>
+      </td>
+
+      <td width="50%" valign="top" style="border-bottom:1px solid #64748b;padding:0;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:10.5px;">
+          <tr>
+            <td width="50%" style="padding:8px;border-right:1px solid #64748b;border-bottom:1px solid #64748b;">
+              <div style="font-size:9.5px;color:#64748b;">Invoice No.</div>
+              <strong style="font-family:monospace;font-size:11.5px;color:#0f172a;">${escapeHtml(invoice.invoiceNumber)}</strong>
+            </td>
+            <td width="50%" style="padding:8px;border-bottom:1px solid #64748b;">
+              <div style="font-size:9.5px;color:#64748b;">Dated</div>
+              <strong>${escapeHtml(invoice.invoiceDate)}</strong>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px;border-right:1px solid #64748b;border-bottom:1px solid #64748b;">
+              <div style="font-size:9.5px;color:#64748b;">Delivery Note</div>
+              <span style="font-family:monospace;font-size:10px;">${escapeHtml(invoice.orderId)}</span>
+            </td>
+            <td style="padding:8px;border-bottom:1px solid #64748b;">
+              <div style="font-size:9.5px;color:#64748b;">Mode/Terms of Payment</div>
+              <strong>${escapeHtml(invoice.paymentMethod)}</strong>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px;border-right:1px solid #64748b;border-bottom:1px solid #64748b;">
+              <div style="font-size:9.5px;color:#64748b;">Buyer's Order No.</div>
+              <span style="font-family:monospace;font-size:10px;">${escapeHtml(invoice.razorpayOrderId || invoice.orderId)}</span>
+            </td>
+            <td style="padding:8px;border-bottom:1px solid #64748b;">
+              <div style="font-size:9.5px;color:#64748b;">Dated</div>
+              <strong>${escapeHtml(invoice.paymentDate)}</strong>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px;border-right:1px solid #64748b;border-bottom:1px solid #64748b;">
+              <div style="font-size:9.5px;color:#64748b;">Dispatch Doc No.</div>
+              <span style="font-family:monospace;">${escapeHtml(invoice.waybill || "Generating")}</span>
+            </td>
+            <td style="padding:8px;border-bottom:1px solid #64748b;">
+              <div style="font-size:9.5px;color:#64748b;">Delivery Note Date</div>
+              <strong>${escapeHtml(invoice.invoiceDate)}</strong>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px;border-right:1px solid #64748b;border-bottom:1px solid #64748b;">
+              <div style="font-size:9.5px;color:#64748b;">Dispatched through</div>
+              <strong>${escapeHtml(invoice.courier || "Delhivery")}</strong>
+            </td>
+            <td style="padding:8px;border-bottom:1px solid #64748b;">
+              <div style="font-size:9.5px;color:#64748b;">Destination</div>
+              <strong style="text-transform:uppercase;">${escapeHtml(invoice.city || invoice.state)}</strong>
+            </td>
+          </tr>
+          <tr>
+            <td colspan="2" style="padding:8px;">
+              <div style="font-size:9.5px;color:#64748b;">Payment Reference / Status</div>
+              <div style="font-family:monospace;font-size:10px;">
+                ${escapeHtml(invoice.razorpayPaymentId || "Online Verified")} (${escapeHtml(invoice.paymentStatus)})
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+    <!-- Main Line Items & Output GST Table -->
+    <tr>
+      <td colspan="2" style="padding:0;border-bottom:1px solid #64748b;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:10.5px;">
+          <thead>
+            <tr style="background:#f8fafc;border-bottom:1px solid #64748b;font-weight:700;color:#334155;">
+              <th style="padding:6px;border-right:1px solid #94a3b8;text-align:center;width:34px;">Sl No.</th>
+              <th style="padding:6px;border-right:1px solid #94a3b8;text-align:left;">Description of Goods</th>
+              <th style="padding:6px;border-right:1px solid #94a3b8;text-align:center;width:62px;">HSN/SAC</th>
+              <th style="padding:6px;border-right:1px solid #94a3b8;text-align:center;width:64px;">Quantity</th>
+              <th style="padding:6px;border-right:1px solid #94a3b8;text-align:right;width:76px;">Rate</th>
+              <th style="padding:6px;border-right:1px solid #94a3b8;text-align:center;width:42px;">per</th>
+              <th style="padding:6px;border-right:1px solid #94a3b8;text-align:center;width:54px;">Disc. %</th>
+              <th style="padding:6px;text-align:right;width:84px;">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${goodsRowsHtml}
+            ${chargesRowsHtml}
+            ${outputTaxRowsHtml}
+            ${roundOffRowHtml}
+            <tr style="border-top:1px solid #64748b;background:#f8fafc;font-weight:800;">
+              <td style="padding:7px 6px;border-right:1px solid #94a3b8;"></td>
+              <td style="padding:7px 6px;border-right:1px solid #94a3b8;text-align:right;">Total</td>
+              <td style="padding:7px 6px;border-right:1px solid #94a3b8;"></td>
+              <td style="padding:7px 6px;border-right:1px solid #94a3b8;text-align:center;">${invoice.totalQuantity} NOS</td>
+              <td style="padding:7px 6px;border-right:1px solid #94a3b8;"></td>
+              <td style="padding:7px 6px;border-right:1px solid #94a3b8;"></td>
+              <td style="padding:7px 6px;border-right:1px solid #94a3b8;"></td>
+              <td style="padding:7px 6px;text-align:right;font-family:monospace;font-size:11.5px;">${formatINR(invoice.grandTotal)}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="padding:7px 10px;border-top:1px solid #64748b;font-size:10.5px;">
+          <table width="100%" cellpadding="0" cellspacing="0">
+            <tr>
+              <td>Amount Chargeable (in words): <strong>${escapeHtml(invoice.amountInWords)}</strong></td>
+              <td align="right" style="font-size:10px;color:#475569;">E. &amp; O.E</td>
+            </tr>
+          </table>
+        </div>
+      </td>
+    </tr>
+
+    ${
+      invoice.isCod
+        ? `
+    <tr>
+      <td colspan="2" style="padding:8px 10px;background:#fffbeb;border-bottom:1px solid #64748b;font-size:11px;">
+        <strong>COD Payment Split:</strong> Online Advance Paid: <strong style="color:#166534;">${formatINR(invoice.advancePaid)}</strong>
+        &nbsp;|&nbsp;
+        <strong style="color:#b45309;">Balance Payable on Delivery (COD): ${formatINR(invoice.balanceDue)}</strong>
+      </td>
+    </tr>`
+        : ""
+    }
+
+    <!-- Tax Analysis Table -->
+    <tr>
+      <td colspan="2" style="padding:0;border-bottom:1px solid #64748b;">
+        <div style="text-align:center;font-weight:700;padding:4px 8px;background:#f8fafc;border-bottom:1px solid #64748b;">
+          Tax Analysis
+        </div>
+        <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:10.5px;">
+          <thead>
+            ${
+              invoice.isIntraState
+                ? `
+              <tr style="background:#f8fafc;border-bottom:1px solid #94a3b8;font-weight:700;">
+                <th rowspan="2" style="padding:5px 6px;border-right:1px solid #94a3b8;text-align:center;">HSN/SAC</th>
+                <th rowspan="2" style="padding:5px 6px;border-right:1px solid #94a3b8;text-align:right;">Taxable Value</th>
+                <th colspan="2" style="padding:4px 6px;border-right:1px solid #94a3b8;border-bottom:1px solid #94a3b8;text-align:center;">Central Tax (CGST)</th>
+                <th colspan="2" style="padding:4px 6px;border-right:1px solid #94a3b8;border-bottom:1px solid #94a3b8;text-align:center;">State Tax (SGST)</th>
+                <th rowspan="2" style="padding:5px 6px;text-align:right;">Total Tax Amount</th>
+              </tr>
+              <tr style="background:#f8fafc;border-bottom:1px solid #64748b;font-weight:700;">
+                <th style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:center;">Rate</th>
+                <th style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:right;">Amount</th>
+                <th style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:center;">Rate</th>
+                <th style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:right;">Amount</th>
+              </tr>
+            `
+                : `
+              <tr style="background:#f8fafc;border-bottom:1px solid #94a3b8;font-weight:700;">
+                <th rowspan="2" style="padding:5px 6px;border-right:1px solid #94a3b8;text-align:center;">HSN/SAC</th>
+                <th rowspan="2" style="padding:5px 6px;border-right:1px solid #94a3b8;text-align:right;">Taxable Value</th>
+                <th colspan="2" style="padding:4px 6px;border-right:1px solid #94a3b8;border-bottom:1px solid #94a3b8;text-align:center;">IGST</th>
+                <th rowspan="2" style="padding:5px 6px;text-align:right;">Total Tax Amount</th>
+              </tr>
+              <tr style="background:#f8fafc;border-bottom:1px solid #64748b;font-weight:700;">
+                <th style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:center;">Rate</th>
+                <th style="padding:4px 6px;border-right:1px solid #94a3b8;text-align:right;">Amount</th>
+              </tr>
+            `
+            }
+          </thead>
+          <tbody>
+            ${taxAnalysisRowsHtml}
+            <tr style="background:#f8fafc;font-weight:800;border-top:1px solid #64748b;">
+              <td style="padding:6px;border-right:1px solid #94a3b8;text-align:right;">Total</td>
+              <td style="padding:6px;border-right:1px solid #94a3b8;text-align:right;font-family:monospace;">${formatPlain(invoice.taxableSubtotal)}</td>
+              ${
+                invoice.isIntraState
+                  ? `
+                <td style="padding:6px;border-right:1px solid #94a3b8;"></td>
+                <td style="padding:6px;border-right:1px solid #94a3b8;text-align:right;font-family:monospace;">${formatPlain(invoice.totalCgst)}</td>
+                <td style="padding:6px;border-right:1px solid #94a3b8;"></td>
+                <td style="padding:6px;border-right:1px solid #94a3b8;text-align:right;font-family:monospace;">${formatPlain(invoice.totalSgst)}</td>
+              `
+                  : `
+                <td style="padding:6px;border-right:1px solid #94a3b8;"></td>
+                <td style="padding:6px;border-right:1px solid #94a3b8;text-align:right;font-family:monospace;">${formatPlain(invoice.totalIgst)}</td>
+              `
+              }
+              <td style="padding:6px;text-align:right;font-family:monospace;">${formatPlain(invoice.totalTax)}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="padding:7px 10px;border-top:1px solid #64748b;font-size:10.5px;">
+          Tax Amount (in words): <strong>${escapeHtml(invoice.taxAmountInWords)}</strong>
+        </div>
+      </td>
+    </tr>
+
+    <!-- Declaration & Bank Details -->
+    <tr>
+      <td width="50%" valign="top" style="padding:10px;border-right:1px solid #64748b;border-bottom:1px solid #64748b;font-size:10px;color:#334155;">
+        <div style="font-weight:700;color:#0f172a;font-size:11px;">Declaration</div>
+        <div style="font-weight:700;margin-top:2px;">Terms &amp; Conditions</div>
+        <div style="margin-top:3px;line-height:1.45;">${escapeHtml(COMPANY_DETAILS.declaration)}</div>
+      </td>
+      <td width="50%" valign="top" style="padding:10px;border-bottom:1px solid #64748b;font-size:10.5px;">
+        <div style="font-weight:700;color:#0f172a;font-size:11px;margin-bottom:4px;">Company's Bank Details</div>
+        <div>A/c Holder's Name: <strong>${escapeHtml(COMPANY_DETAILS.bank.accountHolder)}</strong></div>
+        <div>Bank Name: <strong>${escapeHtml(COMPANY_DETAILS.bank.bankName)}</strong></div>
+        <div>A/c No.: <strong style="font-family:monospace;">${escapeHtml(COMPANY_DETAILS.bank.accountNo)}</strong></div>
+        <div>Branch &amp; IFS Code: <strong>${escapeHtml(COMPANY_DETAILS.bank.branchAndIfsc)}</strong></div>
+        <div style="text-align:right;margin-top:14px;">
+          <strong>for ${escapeHtml(COMPANY_DETAILS.legalName)}</strong>
+          <div style="margin-top:18px;font-size:10px;color:#475569;">Authorised Signatory (Digitally Verified)</div>
+        </div>
+      </td>
+    </tr>
+
+    <!-- Action Links & Footer -->
+    <tr>
+      <td colspan="2" style="padding:10px 12px;background:#f8fafc;text-align:center;">
+        <div style="margin-bottom:8px;">
+          ${razorpayButtonHtml}
+          <a href="${escapeHtml(webInvoiceUrl)}" target="_blank" style="display:inline-block;margin-bottom:6px;padding:9px 16px;background:#0f172a;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;border-radius:6px;">
+            Print / Download Tax Invoice PDF
+          </a>
+        </div>
+        <div style="font-size:10px;color:#64748b;">
+          This is a Computer Generated Invoice &bull; Helpline: ${escapeHtml(COMPANY_DETAILS.helpline)} &bull; Email: ${escapeHtml(COMPANY_DETAILS.supportEmail)}
+        </div>
       </td>
     </tr>
   </table>

@@ -1,10 +1,34 @@
 import { NextResponse } from "next/server";
 import { createDelhiveryShipment } from "@/lib/delhivery";
 import { createShiprocketShipment } from "@/lib/shiprocket";
+import { orderStore } from "@/lib/orderStore";
+import { executeOrderFulfillment } from "@/lib/fulfillment";
+
+export const maxDuration = 60;
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const { orderId: rawOrderId } = body || {};
+
+    if (rawOrderId && !body?.forceManual) {
+      const existingOrder = await orderStore.getOrderById(String(rawOrderId).trim());
+      if (existingOrder) {
+        const result = await executeOrderFulfillment(existingOrder.id);
+        return NextResponse.json({
+          success: Boolean(result.waybill),
+          orderId: existingOrder.id,
+          invoiceNumber: result.invoiceNumber,
+          courier: result.courier || "Delhivery",
+          waybill: result.waybill || "",
+          shipmentId: result.shipmentId || "",
+          googleSheetSynced: result.googleSheetSynced,
+          invoiceEmailSent: result.invoiceEmailSent,
+          error: result.error,
+        });
+      }
+    }
+
     const {
       orderId = `ORD_${Date.now()}`,
       fullName = "Customer",

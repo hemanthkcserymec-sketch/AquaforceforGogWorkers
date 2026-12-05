@@ -43,13 +43,59 @@ export interface CreateShipmentOptions {
 export interface CreateShipmentResult {
   success: boolean;
   waybill?: string;
+  recovered?: boolean;
+  insufficientBalance?: boolean;
   error?: string;
   raw?: any;
+}
+
+/**
+ * Looks up an existing non-cancelled Delhivery shipment by merchant order/invoice ID (`ref_ids`).
+ * Prevents duplicate manifests and recovers AWBs from partial-save or retried requests.
+ */
+export async function lookupDelhiveryShipmentByOrderId(
+  orderId: string
+): Promise<{ waybill: string; status?: string; raw?: any } | null> {
+  if (!orderId || !DELHIVERY_API_TOKEN) return null;
+  try {
+    const url = `https://track.delhivery.com/api/v1/packages/json/?ref_ids=${encodeURIComponent(
+      orderId
+    )}&token=${encodeURIComponent(DELHIVERY_API_TOKEN)}`;
+    const res = await fetch(url, {
+      method: "GET",
+      headers: {
+        Authorization: `Token ${DELHIVERY_API_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    const shipments: any[] = Array.isArray(data?.ShipmentData) ? data.ShipmentData : [];
+    for (const entry of shipments) {
+      const pkg = entry?.Shipment;
+      const awb = pkg?.AWB ? String(pkg.AWB).trim() : "";
+      const st = String(pkg?.Status?.Status || "").toLowerCase();
+      if (awb && st !== "cancelled") {
+        return { waybill: awb, status: pkg?.Status?.Status, raw: data };
+      }
+    }
+  } catch (err: any) {
+    console.warn("[Delhivery Lookup] Warning:", err?.message || err);
+  }
+  return null;
 }
 
 export async function createDelhiveryShipment(
   options: CreateShipmentOptions
 ): Promise<CreateShipmentResult> {
+  if (!DELHIVERY_API_TOKEN) {
+    return {
+      success: false,
+      error: "DELHIVERY_API_TOKEN is not configured",
+    };
+  }
+
   const customerObj = options.customer || {};
 
   const fullName = (
@@ -127,7 +173,7 @@ export async function createDelhiveryShipment(
   const product =
     options.product ||
     options.productName ||
-    "Cordless AquaForce® 1400 High-pressure Washer System";
+    "AquaForce 1400 Cordless High Pressure Washer System";
 
   const payload = {
     shipments: [
@@ -176,6 +222,20 @@ export async function createDelhiveryShipment(
   formData.append("format", "json");
   formData.append("data", JSON.stringify(payload));
 
+  // Idempotency guard: if Delhivery already has a live AWB for this orderId, return it directly
+  const existing = await lookupDelhiveryShipmentByOrderId(orderId);
+  if (existing?.waybill) {
+    console.log(
+      `[Delhivery] Recovered existing shipment for ${orderId}: AWB ${existing.waybill}`
+    );
+    return {
+      success: true,
+      waybill: existing.waybill,
+      recovered: true,
+      raw: existing.raw,
+    };
+  }
+
   try {
     const res = await fetch("https://track.delhivery.com/api/cmu/create.json", {
       method: "POST",
@@ -184,9 +244,19 @@ export async function createDelhiveryShipment(
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: formData.toString(),
+      signal: AbortSignal.timeout(12000),
     });
 
-    const data = await res.json();
+    const rawText = await res.text();
+    let data: any = {};
+    try {
+      data = rawText ? JSON.parse(rawText) : {};
+    } catch {
+      return {
+        success: false,
+        error: `Delhivery API returned non-JSON response (${res.status}): ${rawText.slice(0, 200)}`,
+      };
+    }
     console.log("Delhivery CMU Create Response:", JSON.stringify(data, null, 2));
 
     const pkg = data?.packages?.[0];
@@ -215,7 +285,22 @@ export async function createDelhiveryShipment(
       failureReason = typeof data.error === "string" ? data.error : JSON.stringify(data.error);
     }
 
-    if (failureReason.toLowerCase().includes("insufficient balance")) {
+    const lowerReason = failureReason.toLowerCase();
+    const insufficientBalance = lowerReason.includes("insufficient balance");
+
+    if (lowerReason.includes("partially saved") || lowerReason.includes("duplicate")) {
+      const recovered = await lookupDelhiveryShipmentByOrderId(orderId);
+      if (recovered?.waybill) {
+        return {
+          success: true,
+          waybill: recovered.waybill,
+          recovered: true,
+          raw: recovered.raw,
+        };
+      }
+    }
+
+    if (insufficientBalance) {
       console.error(
         "[Delhivery Error] Delhivery Prepaid Wallet balance is insufficient to create this shipment. Please recharge your Delhivery wallet on Delhivery One portal."
       );
@@ -223,6 +308,7 @@ export async function createDelhiveryShipment(
 
     return {
       success: false,
+      insufficientBalance,
       error: failureReason,
       raw: data,
     };
