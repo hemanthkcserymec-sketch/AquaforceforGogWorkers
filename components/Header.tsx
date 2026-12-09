@@ -14,6 +14,10 @@ import {
 } from "lucide-react";
 import { useOrderModal } from "@/context/OrderModalContext";
 import { useBulkEnquiry } from "@/context/BulkEnquiryContext";
+import {
+  handleUnifiedPromecLinkClick,
+  resolveMasterAccountUrl,
+} from "@/lib/masterAccountUrl";
 
 const NAV_LINKS = [
   { label: "Home", href: "https://www.promectools.in/" },
@@ -108,16 +112,12 @@ export default function Header() {
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
   const [mobileNavbarCategoriesOpen, setMobileNavbarCategoriesOpen] = useState(false);
   const categoriesRef = useRef<HTMLDivElement>(null);
-  const { openModal, verifiedUser, openAccountModal } = useOrderModal();
+  const { openModal, verifiedUser } = useOrderModal();
   const { openBulkModal } = useBulkEnquiry();
 
   const handleAccountClick = (e: React.MouseEvent) => {
     e.preventDefault();
-    if (verifiedUser) {
-      window.location.href = "/aquaforceforgigworkers/account";
-    } else {
-      openAccountModal();
-    }
+    window.location.href = resolveMasterAccountUrl();
   };
 
   useEffect(() => {
@@ -172,6 +172,9 @@ export default function Header() {
         {/* PROMEC Brand Logo */}
         <a
           href="https://www.promectools.in/"
+          onClick={(e) =>
+            handleUnifiedPromecLinkClick(e, "https://www.promectools.in/")
+          }
           className="flex items-center group shrink-0 select-none cursor-pointer transition-opacity hover:opacity-85"
           aria-label="PROMEC Home"
         >
@@ -199,6 +202,7 @@ export default function Header() {
             <a
               key={link.label}
               href={link.href}
+              onClick={(e) => handleUnifiedPromecLinkClick(e, link.href)}
               className="text-[14.5px] lg:text-[16px] font-semibold text-white/90 hover:text-white transition-colors tracking-normal drop-shadow-sm hover:drop-shadow"
             >
               {link.label}
@@ -310,7 +314,10 @@ export default function Header() {
                         <a
                           key={item.name}
                           href={item.href}
-                          onClick={() => setCategoriesOpen(false)}
+                          onClick={(e) => {
+                            setCategoriesOpen(false);
+                            if (item.href) handleUnifiedPromecLinkClick(e, item.href);
+                          }}
                           className={linkClassName}
                         >
                           {content}
@@ -341,9 +348,17 @@ export default function Header() {
             onClick={handleAccountClick}
             title="My Account"
             aria-label="My Account"
-            className="flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer hover:opacity-90 shrink-0"
+            className="flex items-center justify-center w-[38px] h-[38px] sm:w-[42px] sm:h-[42px] rounded-full bg-white/10 hover:bg-white/20 border border-white/25 transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-sm group p-1 shrink-0"
           >
-            <ProfileIcon className="w-8 h-8 sm:w-[34px] sm:h-[34px]" />
+            <div className="relative w-full h-full">
+              <Image
+                src="/aquaforceforgigworkers/images/user-3d-avatar.png"
+                alt="My Account"
+                fill
+                sizes="42px"
+                className="object-contain drop-shadow transition-transform group-hover:scale-105"
+              />
+            </div>
           </button>
 
           <button
@@ -413,7 +428,10 @@ export default function Header() {
                   key={link.label}
                   href={link.href}
                   className="text-[16px] font-semibold text-white/90 hover:text-white py-2.5 px-3 rounded-lg hover:bg-white/10 active:bg-white/15 transition-colors"
-                  onClick={() => setOpen(false)}
+                  onClick={(e) => {
+                    setOpen(false);
+                    handleUnifiedPromecLinkClick(e, link.href);
+                  }}
                 >
                   {link.label}
                 </a>
@@ -511,7 +529,10 @@ export default function Header() {
                           <a
                             key={item.name}
                             href={item.href}
-                            onClick={() => setOpen(false)}
+                            onClick={(e) => {
+                              setOpen(false);
+                              if (item.href) handleUnifiedPromecLinkClick(e, item.href);
+                            }}
                             className={mobileClass}
                           >
                             {mobileContent}
@@ -542,7 +563,14 @@ export default function Header() {
                 className="w-full flex items-center justify-between text-[16px] font-semibold text-[#38bdf8] hover:text-white py-2.5 px-3 rounded-lg hover:bg-white/10 active:bg-white/15 transition-colors cursor-pointer text-left"
               >
                 <div className="flex items-center gap-2.5">
-                  <ProfileIcon className="w-6 h-6 shrink-0" />
+                  <div className="relative w-6 h-6 shrink-0">
+                    <Image
+                      src="/aquaforceforgigworkers/images/user-3d-avatar.png"
+                      alt="My Account"
+                      fill
+                      className="object-contain"
+                    />
+                  </div>
                   <span>My Account & Orders</span>
                 </div>
                 <ArrowRight size={16} className="text-white/40" />
@@ -665,7 +693,10 @@ export default function Header() {
                     <a
                       key={item.name}
                       href={item.href}
-                      onClick={() => setMobileNavbarCategoriesOpen(false)}
+                      onClick={(e) => {
+                        setMobileNavbarCategoriesOpen(false);
+                        if (item.href) handleUnifiedPromecLinkClick(e, item.href);
+                      }}
                       className={linkClassName}
                     >
                       {content}

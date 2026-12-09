@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from "react";
 import dynamic from "next/dynamic";
+import { resolveMasterAccountUrl } from "@/lib/masterAccountUrl";
 
 const OrderModal = dynamic(() => import("@/components/OrderModal"), { ssr: false });
 const MobileVerificationModal = dynamic(
@@ -151,7 +152,7 @@ export function OrderModalProvider({ children }: { children: React.ReactNode }) 
       console.error("Failed to save verified user to localStorage:", e);
     }
     setIsAccountLoginOpen(false);
-    window.location.href = "/aquaforceforgigworkers/account";
+    window.location.href = resolveMasterAccountUrl();
   };
 
   return (
