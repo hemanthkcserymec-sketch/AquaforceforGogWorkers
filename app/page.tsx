@@ -12,6 +12,7 @@ import FourSteps from "@/components/FourSteps";
 import UseCase from "@/components/UseCase";
 import DoorstepProfessionals from "@/components/DoorstepProfessionals";
 import WhatsInTheBox from "@/components/WhatsInTheBox";
+import CustomerReviewsUnboxings from "@/components/CustomerReviewsUnboxings";
 import Testimonials from "@/components/Testimonials";
 import CTABanner from "@/components/CTABanner";
 import Footer from "@/components/Footer";
@@ -42,6 +43,7 @@ export default function Home() {
         <UseCase />
         <DoorstepProfessionals />
         <WhatsInTheBox />
+        <CustomerReviewsUnboxings />
         <Testimonials />
         <CTABanner />
       </div>
