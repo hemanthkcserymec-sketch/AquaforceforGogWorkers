@@ -54,39 +54,6 @@ const CATEGORY_ITEMS = [
   },
 ];
 
-function ProfileIcon({ className = "w-8 h-8" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 32 32"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-hidden="true"
-    >
-      <g clipPath="url(#header_profile_clip)">
-        <path
-          d="M0 16C0 7.16344 7.16344 0 16 0C24.8366 0 32 7.16344 32 16C32 24.8366 24.8366 32 16 32C7.16344 32 0 24.8366 0 16Z"
-          fill="white"
-          fillOpacity="0.1"
-        />
-        <path
-          d="M26.3992 28C24.3992 30.4 21.5992 31.2 16.1992 32.2C9.19922 31.2 7.99922 30.4 5.19922 28C5.19922 24.9072 9.79272 19.2 16.1992 19.2C22.6057 19.2 26.3992 24.9072 26.3992 28Z"
-          fill="white"
-        />
-        <circle cx="15.9992" cy="11.2" r="4.8" fill="white" />
-      </g>
-      <defs>
-        <clipPath id="header_profile_clip">
-          <path
-            d="M0 16C0 7.16344 7.16344 0 16 0C24.8366 0 32 7.16344 32 16C32 24.8366 24.8366 32 16 32C7.16344 32 0 24.8366 0 16Z"
-            fill="white"
-          />
-        </clipPath>
-      </defs>
-    </svg>
-  );
-}
-
 function TwoLineMenuIcon({ size = 22 }: { size?: number }) {
   return (
     <svg
@@ -406,15 +373,15 @@ export default function Header() {
             onClick={handleAccountClick}
             title="My Account"
             aria-label="My Account"
-            className="flex items-center justify-center w-[38px] h-[38px] sm:w-[40px] sm:h-[40px] rounded-full bg-white/12 hover:bg-white/20 border-[1.5px] border-[#38bdf8]/85 hover:border-[#38bdf8] shadow-[0_0_0_3px_rgba(56,189,248,0.2)] transition-all hover:scale-105 active:scale-95 cursor-pointer group p-1 shrink-0"
+            className="flex items-center justify-center w-[36px] h-[36px] sm:w-[38px] sm:h-[38px] rounded-full overflow-hidden transition-all hover:scale-105 active:scale-95 cursor-pointer shrink-0 shadow-sm"
           >
             <div className="relative w-full h-full">
               <Image
                 src="/aquaforceforgigworkers/images/user-3d-avatar.png"
                 alt="My Account"
                 fill
-                sizes="40px"
-                className="object-contain drop-shadow transition-transform group-hover:scale-105"
+                sizes="38px"
+                className="object-cover"
               />
             </div>
           </button>
@@ -452,25 +419,6 @@ export default function Header() {
                 mobileNavbarCategoriesOpen ? "rotate-180" : "text-white/70"
               }`}
             />
-          </button>
-
-          {/* Mobile My Account Avatar Button */}
-          <button
-            type="button"
-            onClick={handleAccountClick}
-            title="My Account"
-            aria-label="My Account"
-            className="flex items-center justify-center w-[34px] h-[34px] rounded-full bg-white/12 hover:bg-white/20 border-[1.5px] border-[#38bdf8]/85 shadow-[0_0_0_2.5px_rgba(56,189,248,0.2)] transition-all active:scale-95 cursor-pointer p-[3.5px] shrink-0"
-          >
-            <div className="relative w-full h-full">
-              <Image
-                src="/aquaforceforgigworkers/images/user-3d-avatar.png"
-                alt="My Account"
-                fill
-                sizes="34px"
-                className="object-contain"
-              />
-            </div>
           </button>
 
           {/* Mobile Menu Toggle Button */}
