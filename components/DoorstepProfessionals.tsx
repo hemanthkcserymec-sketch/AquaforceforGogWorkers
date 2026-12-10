@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { Zap, Briefcase, Droplet, Clock, BatteryCharging, Layers } from "lucide-react";
+import { Zap, Briefcase, Droplet, Clock, BatteryCharging, Layers, ArrowRight } from "lucide-react";
+import { useOrderModal } from "@/context/OrderModalContext";
 import ScrollReveal from "./ScrollReveal";
 
 const SPECS = [
@@ -38,6 +39,8 @@ const SPECS = [
 ];
 
 export default function DoorstepProfessionals() {
+  const { openModal } = useOrderModal();
+
   return (
     <section className="relative w-full min-h-[760px] xs:min-h-[840px] sm:min-h-[540px] sm:aspect-[16/10] md:aspect-[16/9] flex items-center overflow-hidden bg-black py-0 sm:py-12 lg:py-16">
       {/* Background Rider Image */}
@@ -107,6 +110,17 @@ export default function DoorstepProfessionals() {
               );
             })}
           </div>
+
+          <div className="mt-7 flex justify-center">
+            <button
+              type="button"
+              onClick={openModal}
+              className="inline-flex items-center justify-center gap-2 bg-[#0066cc] hover:bg-[#0052b3] active:bg-[#004799] text-white font-montserrat text-xs font-black tracking-wider uppercase px-7 py-3 rounded-[4px] shadow-xl shadow-blue-600/30 transition-all active:scale-[0.98] cursor-pointer group"
+            >
+              <span>BUY NOW</span>
+              <ArrowRight className="w-4 h-4 text-white transition-transform duration-200 group-hover:translate-x-0.5 shrink-0" />
+            </button>
+          </div>
         </ScrollReveal>
       </div>
 
@@ -144,6 +158,17 @@ export default function DoorstepProfessionals() {
                   </div>
                 );
               })}
+            </div>
+
+            <div className="mt-7 sm:mt-8">
+              <button
+                type="button"
+                onClick={openModal}
+                className="inline-flex items-center justify-center gap-2 bg-[#0066cc] hover:bg-[#0052b3] active:bg-[#004799] text-white font-montserrat text-xs sm:text-sm font-black tracking-wider uppercase px-6 sm:px-7 py-3 rounded-[4px] shadow-xl shadow-blue-600/30 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer group"
+              >
+                <span>BUY NOW</span>
+                <ArrowRight className="w-4 h-4 text-white transition-transform duration-200 group-hover:translate-x-0.5 shrink-0" />
+              </button>
             </div>
           </ScrollReveal>
         </div>
