@@ -65,7 +65,7 @@ export default function Testimonials() {
     <TestimonialsSection
       testimonials={testimonials}
       badge="SERVICE PARTNER TESTIMONIALS"
-      title="Trusted by Doorstep Auto Care Service Partners"
+      title="Trusted by Leading Doorstep Auto Care Companies & Service Partners"
       subtitle={
         <span className="inline-block max-w-[840px] text-center">
           <span className="sm:block">
