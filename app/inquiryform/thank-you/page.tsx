@@ -11,6 +11,7 @@ import {
   PhoneCall,
   ArrowLeft,
 } from "lucide-react";
+import { trackLead } from "@/lib/analytics";
 
 interface StoredInquiry {
   fullName?: string;
@@ -66,6 +67,14 @@ function ThankYouContent() {
   const displayName = inquiry.fullName || "Valued Partner";
   const displayPhone = inquiry.phone ? inquiry.phone.replace(/\D/g, "") : "";
 
+  useEffect(() => {
+    trackLead({
+      source: "inquiry_form",
+      contentName: `AquaForce 1400 Bulk Inquiry (${inquiry.quantity || "5 - 10"})`,
+      dedupeKey: `inquiry_${displayPhone || displayName}`,
+    });
+  }, [displayName, displayPhone, inquiry.quantity]);
+
   return (
     <div className="min-h-screen bg-[#07090e] text-slate-100 flex flex-col font-sans selection:bg-[#005DA6] selection:text-white">
       {/* Brand Top Header Bar */}
@@ -81,6 +90,7 @@ function ThankYouContent() {
                 alt="PROMEC"
                 fill
                 priority
+                unoptimized
                 className="object-contain object-left"
               />
             </div>

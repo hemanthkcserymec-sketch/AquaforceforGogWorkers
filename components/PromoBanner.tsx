@@ -12,7 +12,7 @@ export default function PromoBanner() {
       {/* Background Graphic */}
       <div className="absolute inset-0 z-0">
         <Image
-          src="/aquaforceforgigworkers/images/banner-desktop-1.webp"
+          src="/aquaforceforgigworkers/images/Hero%20section%20Images/2.webp"
           alt="Aquaforce 1400 promotional launch offer"
           fill
           sizes="100vw"

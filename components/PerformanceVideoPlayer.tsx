@@ -21,8 +21,10 @@ export default function PerformanceVideoPlayer({
     to: 0 | 1;
   } | null>(null);
 
-  const [isPlaying, setIsPlaying] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
+  const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
 
   // Touch Swipe State
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
@@ -44,6 +46,7 @@ export default function PerformanceVideoPlayer({
 
       // If returning to Video, reset and auto-play
       if (target === 0 && videoRef.current) {
+        setShouldLoadVideo(true);
         videoRef.current.currentTime = 0;
         videoRef.current
           .play()
@@ -63,19 +66,48 @@ export default function PerformanceVideoPlayer({
     return () => clearTimeout(timer);
   }, [transitionState]);
 
-  // Initial autoplay attempt
+  // Only load and autoplay video once scrolled near/into the viewport
   useEffect(() => {
-    if (activeSlide === 0) {
-      const video = videoRef.current;
-      if (!video) return;
-      const playPromise = video.play();
-      if (playPromise !== undefined) {
-        playPromise
-          .then(() => setIsPlaying(true))
-          .catch(() => setIsPlaying(false));
-      }
-    }
-  }, [activeSlide]);
+    const container = containerRef.current;
+    if (!container) return;
+
+    const loadObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShouldLoadVideo(true);
+          loadObserver.disconnect();
+        }
+      },
+      { rootMargin: "250px" }
+    );
+    loadObserver.observe(container);
+
+    const playObserver = new IntersectionObserver(
+      (entries) => {
+        const video = videoRef.current;
+        if (!video) return;
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && activeSlide === 0 && !userPaused) {
+            video.muted = isMuted;
+            video
+              .play()
+              .then(() => setIsPlaying(true))
+              .catch(() => setIsPlaying(false));
+          } else if (!entry.isIntersecting && !video.paused) {
+            video.pause();
+            setIsPlaying(false);
+          }
+        });
+      },
+      { threshold: 0.2 }
+    );
+    playObserver.observe(container);
+
+    return () => {
+      loadObserver.disconnect();
+      playObserver.disconnect();
+    };
+  }, [activeSlide, isMuted, userPaused]);
 
   // When video completes, auto-slide to Product Image from right to left
   const handleVideoEnded = () => {
@@ -98,12 +130,17 @@ export default function PerformanceVideoPlayer({
     const video = videoRef.current;
     if (!video) return;
 
+    setShouldLoadVideo(true);
     if (isPlaying) {
+      setUserPaused(true);
       video.pause();
       setIsPlaying(false);
     } else {
-      video.play();
-      setIsPlaying(true);
+      setUserPaused(false);
+      video
+        .play()
+        .then(() => setIsPlaying(true))
+        .catch(() => setIsPlaying(false));
     }
   };
 
@@ -206,24 +243,20 @@ export default function PerformanceVideoPlayer({
             <div className="w-full h-full bg-black rounded-[20px] sm:rounded-[24px] overflow-hidden border border-white/80 shadow-sm relative">
               <video
                 ref={videoRef}
-                autoPlay
                 muted={isMuted}
                 playsInline
-                preload="metadata"
+                preload="none"
+                poster="/aquaforceforgigworkers/images/Remainig%20images/features%20image.webp"
                 onEnded={handleVideoEnded}
                 onClick={togglePlay}
                 className="w-full h-full object-cover cursor-pointer block"
               >
-                <source
-                  src="/aquaforceforgigworkers/ASMR_PROMEC_LAPTOP_compressed.mp4"
-                  type="video/mp4"
-                />
-                <source src="/ASMR_PROMEC_LAPTOP_compressed.mp4" type="video/mp4" />
-                <source
-                  src="/aquaforceforgigworkers/ASMR%20PROMEC%20LAPTOP.mp4"
-                  type="video/mp4"
-                />
-                <source src="/ASMR%20PROMEC%20LAPTOP.mp4" type="video/mp4" />
+                {shouldLoadVideo && (
+                  <source
+                    src="/aquaforceforgigworkers/ASMR_PROMEC_LAPTOP_compressed.mp4"
+                    type="video/mp4"
+                  />
+                )}
               </video>
 
               {/* Mute/Unmute Button (Video Slide Only) */}
@@ -287,6 +320,8 @@ export default function PerformanceVideoPlayer({
               <img
                 src="/aquaforceforgigworkers/images/Remainig%20images/features%20image.webp"
                 alt="Aquaforce 1400 PSI TECH portable high pressure washer machine"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full max-w-full max-h-full object-contain transition-transform duration-300 hover:scale-[1.02]"
               />
             </div>

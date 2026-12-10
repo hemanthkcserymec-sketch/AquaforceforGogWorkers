@@ -23,8 +23,8 @@ export default function Preloader() {
     document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
 
-    // Run once from left to right for 850ms, then immediately reveal the page
-    const sweepDuration = 850;
+    // Run once from left to right for 400ms, then immediately reveal the page
+    const sweepDuration = 400;
 
     hideTimer = setTimeout(() => {
       if (isCancelled) return;
@@ -38,7 +38,7 @@ export default function Preloader() {
       finishTimer = setTimeout(() => {
         if (isCancelled) return;
         setIsFinished(true);
-      }, 400);
+      }, 300);
     }, sweepDuration);
 
     return () => {
@@ -151,7 +151,7 @@ export default function Preloader() {
             backgroundColor: "#ffffff",
             borderRadius: "9999px",
             boxShadow: "0 0 12px 2px rgba(255, 255, 255, 0.95)",
-            animation: "preloader-slide 0.85s cubic-bezier(0.4, 0, 0.2, 1) forwards",
+            animation: "preloader-slide 0.45s cubic-bezier(0.4, 0, 0.2, 1) forwards",
           }}
         />
       </div>

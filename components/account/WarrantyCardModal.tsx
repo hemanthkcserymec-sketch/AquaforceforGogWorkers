@@ -78,6 +78,7 @@ export default function WarrantyCardModal({
                   src="/aquaforceforgigworkers/images/promec-logo.svg"
                   alt="PROMEC"
                   fill
+                  unoptimized
                   className="object-contain object-left"
                 />
               </div>

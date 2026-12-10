@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "verify:static": "node scripts/verify-release.mjs",
+    "verify": "node scripts/verify-release.mjs --build --server"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

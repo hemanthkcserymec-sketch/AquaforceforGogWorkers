@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { X } from "lucide-react";
 import Footer from "@/components/Footer";
+import { trackPurchase } from "@/lib/analytics";
 
 function ThankYouContent() {
   const router = useRouter();
@@ -41,16 +42,16 @@ function ThankYouContent() {
       }
     }
 
-    // Trigger Meta Pixel Purchase Conversion Event
-    if (typeof window !== "undefined" && (window as any).fbq) {
-      (window as any).fbq("track", "Purchase", {
-        value: Number(amount) || 44991,
-        currency: "INR",
-        content_name: "AQUAFORCE 1400 PSI TECH Cordless Washer",
-        content_type: "product",
-      });
-    }
-  }, [amount]);
+    // Trigger deduplicated Meta Pixel + GTM Purchase Conversion Event
+    trackPurchase({
+      value: Number(amount) || 44991,
+      currency: "INR",
+      contentName: "AQUAFORCE 1400 PSI TECH Cordless Washer",
+      orderId: orderId || undefined,
+      paymentId: paymentId || undefined,
+      method,
+    });
+  }, [amount, customerName, method, orderId, paymentId, phone]);
 
   const handleReturn = () => {
     router.push("/");
@@ -72,6 +73,7 @@ function ThankYouContent() {
             sizes="(max-width: 640px) 150px, 180px"
             className="object-contain object-center"
             priority
+            unoptimized
           />
         </a>
       </header>
@@ -190,6 +192,7 @@ function ThankYouContent() {
                   alt="Express Delivery Truck"
                   width={28}
                   height={28}
+                  unoptimized
                   className="shrink-0 w-7 h-7 object-contain"
                 />
                 Shiprocket Express {waybill ? `(#${waybill})` : "(2-4 Days)"}

@@ -53,6 +53,7 @@ export default function LegalPageLayout({
                 sizes="(max-width: 640px) 125px, 155px"
                 className="object-contain object-left"
                 priority
+                unoptimized
               />
             </a>
           </div>

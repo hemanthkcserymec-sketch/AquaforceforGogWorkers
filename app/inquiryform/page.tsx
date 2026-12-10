@@ -49,11 +49,23 @@ function InquiryFormContent() {
   useEffect(() => {
     const cat = searchParams.get("category");
     if (cat) {
+      const lower = cat.toLowerCase();
       const match = CUSTOMER_TYPE_OPTIONS.find((opt) =>
-        opt.toLowerCase().includes(cat.toLowerCase())
+        opt.toLowerCase().includes(lower)
       );
       if (match) {
         setFormData((prev) => ({ ...prev, customerType: match }));
+      } else if (lower.includes("corporate") || lower.includes("facility")) {
+        setFormData((prev) => ({
+          ...prev,
+          customerType: "I provide cleaning services to companies",
+        }));
+      } else if (lower.includes("home")) {
+        setFormData((prev) => ({
+          ...prev,
+          customerType: "Other",
+          otherDescription: prev.otherDescription || "Home Care & Domestic cleaning",
+        }));
       }
     }
   }, [searchParams]);
@@ -208,6 +220,7 @@ function InquiryFormContent() {
                 alt="PROMEC"
                 fill
                 priority
+                unoptimized
                 className="object-contain object-left"
               />
             </div>

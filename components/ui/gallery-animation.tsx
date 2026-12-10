@@ -92,7 +92,8 @@ export const ExpandableGallery: React.FC<ExpandableGalleryProps> = ({
                   src={item.image}
                   alt={item.title || `Service ${index + 1}`}
                   className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
-                  loading={index === 0 ? "eager" : "lazy"}
+                  loading="lazy"
+                  decoding="async"
                 />
 
                 {/* Dark Vignette Overlay for Text Legibility */}
@@ -148,6 +149,8 @@ export const ExpandableGallery: React.FC<ExpandableGalleryProps> = ({
               <img
                 src={item.image}
                 alt={item.title || `Gallery image ${index + 1}`}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover select-none pointer-events-none transition-transform duration-700 group-hover:scale-105"
               />
               <motion.div

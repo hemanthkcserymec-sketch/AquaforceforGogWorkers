@@ -172,6 +172,7 @@ export default function ScrollDrivenEditorialDeck({
               sizes="(max-width: 640px) 130px, 160px"
               className="object-contain object-left"
               priority
+              unoptimized
             />
           </a>
         </div>

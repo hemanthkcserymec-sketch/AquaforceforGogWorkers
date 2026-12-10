@@ -39,13 +39,25 @@ const BOX_ITEMS = [
 
 export default function WhatsInTheBox() {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [isPlaying, setIsPlaying] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
+  const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
 
   // Autoplay video on mount and when scrolled into view
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+
+    const loadObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShouldLoadVideo(true);
+          loadObserver.disconnect();
+        }
+      },
+      { rootMargin: "250px" }
+    );
+    loadObserver.observe(video);
 
     const attemptPlay = () => {
       if (!userPaused) {
@@ -80,6 +92,7 @@ export default function WhatsInTheBox() {
     observer.observe(video);
 
     return () => {
+      loadObserver.disconnect();
       observer.disconnect();
     };
   }, [userPaused]);
@@ -88,6 +101,7 @@ export default function WhatsInTheBox() {
     const video = videoRef.current;
     if (!video) return;
 
+    setShouldLoadVideo(true);
     if (video.paused) {
       setUserPaused(false);
       video
@@ -120,18 +134,17 @@ export default function WhatsInTheBox() {
                 preload="none"
                 loop
                 muted
+                poster="/aquaforceforgigworkers/images/Whats%20inside%20the%20box%20%20with%20bag%20yellow%201.webp"
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
                 className="w-full h-full object-cover object-center"
               >
-                <source
-                  src="/aquaforceforgigworkers/yqbdeckv_wamidHBgMOTE3NTA2OTM5NzcxFQIAEhggQTUwMTYwOEE4ODY4RjU0NUNGNzgyNTY1MTk5MTQ4ODYA.mp4"
-                  type="video/mp4"
-                />
-                <source
-                  src="/yqbdeckv_wamidHBgMOTE3NTA2OTM5NzcxFQIAEhggQTUwMTYwOEE4ODY4RjU0NUNGNzgyNTY1MTk5MTQ4ODYA.mp4"
-                  type="video/mp4"
-                />
+                {shouldLoadVideo && (
+                  <source
+                    src="/aquaforceforgigworkers/yqbdeckv_wamidHBgMOTE3NTA2OTM5NzcxFQIAEhggQTUwMTYwOEE4ODY4RjU0NUNGNzgyNTY1MTk5MTQ4ODYA.mp4"
+                    type="video/mp4"
+                  />
+                )}
               </video>
 
               {/* Play / Pause Overlay Button */}
