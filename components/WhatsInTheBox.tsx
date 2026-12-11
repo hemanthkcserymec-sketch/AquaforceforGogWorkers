@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { Play, Pause } from "lucide-react";
+import { mediaUrl } from "@/lib/media";
 import ScrollReveal from "./ScrollReveal";
 
 const BOX_ITEMS = [
@@ -134,14 +135,14 @@ export default function WhatsInTheBox() {
                 preload="none"
                 loop
                 muted
-                poster="/aquaforceforgigworkers/images/Whats%20inside%20the%20box%20%20with%20bag%20yellow%201.webp"
+                poster={mediaUrl("/aquaforceforgigworkers/images/Whats%20inside%20the%20box%20%20with%20bag%20yellow%201.webp")}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
                 className="w-full h-full object-cover object-center"
               >
                 {shouldLoadVideo && (
                   <source
-                    src="/aquaforceforgigworkers/yqbdeckv_wamidHBgMOTE3NTA2OTM5NzcxFQIAEhggQTUwMTYwOEE4ODY4RjU0NUNGNzgyNTY1MTk5MTQ4ODYA.mp4"
+                    src={mediaUrl("/aquaforceforgigworkers/Promec_Unboxing_30s.mp4")}
                     type="video/mp4"
                   />
                 )}

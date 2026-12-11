@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Play, Pause, Volume2, VolumeX, Maximize } from "lucide-react";
+import { mediaUrl } from "@/lib/media";
 
 interface PerformanceVideoPlayerProps {
   className?: string;
@@ -253,7 +254,7 @@ export default function PerformanceVideoPlayer({
               >
                 {shouldLoadVideo && (
                   <source
-                    src="/aquaforceforgigworkers/ASMR_PROMEC_LAPTOP_compressed.mp4"
+                    src={mediaUrl("/aquaforceforgigworkers/ASMR_PROMEC_LAPTOP_compressed.mp4")}
                     type="video/mp4"
                   />
                 )}
