@@ -390,7 +390,7 @@ export default function Hero() {
               fill
               quality={82}
               sizes="100vw"
-              className="object-cover object-[65%_center]"
+              className="object-cover object-center"
             />
           )}
         </div>
