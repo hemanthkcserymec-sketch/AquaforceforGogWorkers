@@ -119,12 +119,12 @@ export default function WhatsInTheBox() {
   return (
     <section id="whats-in-the-box" className="w-full bg-white py-12 sm:py-16 lg:py-20 overflow-hidden">
       <div className="max-w-[1240px] mx-auto px-4 sm:px-8 lg:px-12">
-        <div className="flex flex-col lg:flex-row items-center lg:items-start justify-center lg:justify-between gap-8 sm:gap-10 lg:gap-12 xl:gap-16">
+        <div className="flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-8 sm:gap-10 lg:gap-12 xl:gap-16">
           
           {/* ========================================================= */}
           {/* LEFT COLUMN: Video Player Card (Aligned within bounds)    */}
           {/* ========================================================= */}
-          <ScrollReveal direction="right" className="w-full lg:w-auto shrink-0 flex justify-center">
+          <ScrollReveal direction="right" className="w-full lg:flex-1 lg:min-w-[325px] flex justify-center">
             <div
               className="relative w-full max-w-[290px] xs:max-w-[320px] sm:max-w-[340px] lg:w-[325px] h-[400px] xs:h-[430px] sm:h-[450px] lg:h-[460px] rounded-[9px] border-[0.75px] border-[#E5E7EB] shadow-[0_3px_12px_rgba(0,0,0,0.08)] overflow-hidden bg-slate-950 group cursor-pointer select-none"
               onClick={togglePlay}
