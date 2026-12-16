@@ -973,8 +973,8 @@ const PRODUCT_DATA = {
     "The Aquaforce® 1400 is a powerful, battery-powered portable pressure washer. No cables, no power sockets, no fixed setup needed.",
   rating: 4.8,
   reviewsCount: 2097,
-  offerPrice: 44991,
-  mrp: 60799,
+  offerPrice: 46189,
+  mrp: 62418,
   colors: [
     {
       name: "Yellow",
@@ -1375,8 +1375,8 @@ export default function OrderModal({
   const [isLoadingLiveMethods, setIsLoadingLiveMethods] = useState<boolean>(false);
 
   // Dynamic Pricing Calculations
-  const currentOfferPrice = 44991;
-  const currentMRP = 60799;
+  const currentOfferPrice = 46189;
+  const currentMRP = 62418;
   const unitSavings = currentMRP - currentOfferPrice;
   const totalPrice = currentOfferPrice * quantity;
   const totalMRP = currentMRP * quantity;
@@ -7789,6 +7789,7 @@ interface CheckoutSubmitOptions {
         isOpen={isEmiModalOpen}
         onClose={() => setIsEmiModalOpen(false)}
         price={currentOfferPrice}
+        mrp={currentMRP}
         onSelectEmiOption={(method) => {
           setPaymentMethod(method as any);
           setIsCheckingOut(true);

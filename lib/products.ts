@@ -44,14 +44,14 @@ export const CATALOG: Record<string, Product> = {
       "with-vacuum": {
         id: "with-vacuum",
         name: "Commercial B2B V2.0 (With Wet/Dry Vacuum)",
-        offerPriceInINR: 44991,
-        mrpInINR: 60799,
+        offerPriceInINR: 46189,
+        mrpInINR: 62418,
       },
       "without-vacuum": {
         id: "without-vacuum",
         name: "Commercial B2B V2.0 (With Wet/Dry Vacuum)",
-        offerPriceInINR: 44991,
-        mrpInINR: 60799,
+        offerPriceInINR: 46189,
+        mrpInINR: 62418,
       },
     },
     colors: [

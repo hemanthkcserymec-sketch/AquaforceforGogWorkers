@@ -37,7 +37,7 @@ function trackFbq(eventName: string, params: Record<string, unknown>): void {
 }
 
 export function trackInitiateCheckout({
-  value = 44991,
+  value = 46189,
   numItems = 1,
   contentName = "Aquaforce 1400 PSI Tech",
 }: {
@@ -97,7 +97,7 @@ export function trackLead({
 }
 
 export function trackPurchase({
-  value = 44991,
+  value = 46189,
   currency = "INR",
   contentName = "AQUAFORCE 1400 PSI TECH Cordless Washer",
   numItems = 1,

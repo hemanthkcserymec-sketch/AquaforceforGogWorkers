@@ -159,7 +159,7 @@ export async function createDelhiveryShipment(
 
   const returnPinNumber = Number(DELHIVERY_PICKUP_PINCODE.replace(/\D/g, "")) || 440016;
 
-  const amount = options.amount || customerObj.amount || 37999;
+  const amount = options.amount || customerObj.amount || 46189;
   const paymentMode = options.paymentMode || "Pre-paid";
   const codAmount = options.codAmount;
   const isCod = paymentMode === "COD" || Number(codAmount) > 0;
