@@ -184,7 +184,7 @@ export default function WhatsInTheBox() {
             </h2>
 
             {/* 6 Grid Items: 2 Columns x 3 Rows */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 lg:gap-x-10 xl:gap-x-12 gap-y-6 sm:gap-y-8 w-full max-w-[540px]">
+            <div className="grid grid-cols-2 gap-x-4 xs:gap-x-6 sm:gap-x-8 lg:gap-x-10 xl:gap-x-12 gap-y-6 sm:gap-y-8 w-full max-w-[540px]">
               {BOX_ITEMS.map((item) => {
                 const IconComponent = item.icon;
                 return (
@@ -192,10 +192,10 @@ export default function WhatsInTheBox() {
                     <div className="mb-2 sm:mb-2.5 text-[#0066cc]">
                       <IconComponent className="w-6 h-6 sm:w-7 sm:h-7 stroke-[1.8]" />
                     </div>
-                    <h3 className="text-[#0F1729] font-bold font-montserrat text-[14.5px] sm:text-[15.5px] leading-snug">
+                    <h3 className="text-[#0F1729] font-bold font-montserrat text-[13.5px] xs:text-[14px] sm:text-[15.5px] leading-snug">
                       {item.title}
                     </h3>
-                    <p className="text-[#4B5563] font-open-sans text-[12.5px] sm:text-[13px] leading-relaxed mt-1">
+                    <p className="text-[#4B5563] font-open-sans text-[11.5px] xs:text-[12px] sm:text-[13px] leading-relaxed mt-1">
                       {item.desc}
                     </p>
                   </div>
