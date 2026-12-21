@@ -1,6 +1,4 @@
 import { NextResponse } from "next/server";
-import { createDelhiveryShipment } from "@/lib/delhivery";
-import { createShiprocketShipment } from "@/lib/shiprocket";
 
 const processedOrdersCache = new Map<string, number>();
 
@@ -65,75 +63,10 @@ export async function POST(req: Request) {
     const isCodOrder = paymentMethod === "10_PERCENT_COD" || Number(codBalance) > 0;
     const resolvedStatus = status || (isCodOrder ? "10% Advance Paid - COD Balance Pending" : "Paid & Confirmed");
 
-    // Auto-create Delhivery shipment (Primary) with Shiprocket fallback
-    let resolvedWaybill = (waybill && waybill !== "AUTO_GENERATED") ? waybill : "";
-    let courierUsed = "Delhivery";
-
-    if (!resolvedWaybill) {
-      // 1. Primary: Delhivery
-      try {
-        console.log(`Auto-creating Delhivery shipment for order ${orderId || "new"}...`);
-        const delhiveryResult = await createDelhiveryShipment({
-          orderId: orderId || `ORD_${Date.now()}`,
-          fullName,
-          email,
-          phone,
-          altPhone,
-          deliveryAddress,
-          city,
-          state,
-          pincode,
-          product: product || "Cordless AquaForce® 1400 High-pressure Washer System",
-          quantity: quantity || 1,
-          amount: amount || 46189,
-          paymentMode: isCodOrder ? "COD" : "Pre-paid",
-          codAmount: isCodOrder ? (Number(codBalance) || (Number(amount) - Math.floor(Number(amount) * 0.1) + 149)) : 0,
-        });
-
-        if (delhiveryResult.success && delhiveryResult.waybill) {
-          resolvedWaybill = String(delhiveryResult.waybill);
-          courierUsed = "Delhivery";
-          console.log(`Auto-created Delhivery shipment successfully! Waybill: ${resolvedWaybill}`);
-        } else {
-          console.warn("Auto-creation of Delhivery shipment failed:", delhiveryResult.error);
-        }
-      } catch (delhiveryErr: any) {
-        console.error("Error auto-creating Delhivery shipment in /api/purchase:", delhiveryErr.message);
-      }
-
-      // 2. Fallback: Shiprocket
-      if (!resolvedWaybill) {
-        try {
-          console.log(`Falling back to Shiprocket shipment for order ${orderId || "new"}...`);
-          const shipResult = await createShiprocketShipment({
-            orderId: orderId || `ORD_${Date.now()}`,
-            fullName,
-            email,
-            phone,
-            altPhone,
-            deliveryAddress,
-            city,
-            state,
-            pincode,
-            product: product || "Cordless AquaForce® 1400 High-pressure Washer System",
-            quantity: quantity || 1,
-            amount: amount || 46189,
-            paymentMode: isCodOrder ? "COD" : "Pre-paid",
-            codAmount: isCodOrder ? (Number(codBalance) || (Number(amount) - Math.floor(Number(amount) * 0.1) + 149)) : 0,
-          });
-
-          if (shipResult.success && (shipResult.awbCode || shipResult.shipmentId)) {
-            resolvedWaybill = String(shipResult.awbCode || shipResult.shipmentId);
-            courierUsed = shipResult.courierName || "Shiprocket";
-            console.log(`Auto-created Shiprocket fallback shipment successfully! Waybill: ${resolvedWaybill}`);
-          } else {
-            console.warn("Auto-creation of Shiprocket fallback shipment failed:", shipResult.error);
-          }
-        } catch (shipErr: any) {
-          console.error("Error in fallback Shiprocket creation in /api/purchase:", shipErr.message);
-        }
-      }
-    }
+    // Shipments & Delhivery AWBs are created manually upon dispatch
+    const resolvedWaybill =
+      waybill && waybill !== "AUTO_GENERATED" && waybill !== "PENDING" ? waybill : "";
+    const courierUsed = "Delhivery";
 
     const payload = {
       type: "PURCHASE",
@@ -143,9 +76,8 @@ export async function POST(req: Request) {
       paymentMethod: paymentMethod || (isCodOrder ? "10% Cash on Delivery" : "Full Online Payment"),
       advanceAmount: Number(advanceAmount) || (isCodOrder ? Math.floor(Number(amount) * 0.1) : Number(amount)),
       codBalance: isCodOrder ? (Number(codBalance) || (Number(amount) - Math.floor(Number(amount) * 0.1) + 149)) : 0,
-      waybill: resolvedWaybill || "AUTO_GENERATED",
-      delhiveryWaybill: courierUsed === "Delhivery" ? (resolvedWaybill || "AUTO_GENERATED") : "",
-      shiprocketWaybill: courierUsed !== "Delhivery" ? (resolvedWaybill || "AUTO_GENERATED") : "",
+      waybill: resolvedWaybill || "PENDING",
+      delhiveryWaybill: resolvedWaybill || "PENDING",
       courier: courierUsed,
       fullName,
       email: email || "N/A",

@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createDelhiveryShipment } from "@/lib/delhivery";
-import { createShiprocketShipment } from "@/lib/shiprocket";
 import { orderStore } from "@/lib/orderStore";
 import { executeOrderFulfillment } from "@/lib/fulfillment";
 
@@ -79,38 +78,6 @@ export async function POST(req: Request) {
       }
     } catch (delhiveryErr: any) {
       error = delhiveryErr.message || "Delhivery API call failed";
-    }
-
-    // 2. Fallback: Shiprocket
-    if (!waybill) {
-      try {
-        const shipmentResult = await createShiprocketShipment({
-          orderId,
-          fullName,
-          email,
-          phone,
-          altPhone,
-          deliveryAddress,
-          city,
-          state,
-          pincode,
-          product,
-          quantity,
-          amount,
-          paymentMode: paymentMode === "COD" ? "COD" : "Pre-paid",
-          codAmount,
-        });
-
-        if (shipmentResult.success && (shipmentResult.awbCode || shipmentResult.shipmentId)) {
-          waybill = String(shipmentResult.awbCode || shipmentResult.shipmentId);
-          courier = shipmentResult.courierName || "Shiprocket";
-          error = "";
-        } else {
-          error = `Delhivery: ${error}; Shiprocket: ${shipmentResult.error}`;
-        }
-      } catch (shipErr: any) {
-        error = `Delhivery: ${error}; Shiprocket fallback error: ${shipErr.message}`;
-      }
     }
 
     // Update Google Sheet with Waybill if generated

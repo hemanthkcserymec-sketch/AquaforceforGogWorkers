@@ -1824,15 +1824,6 @@ interface CheckoutFormData {
           console.warn("Delhivery serviceability lookup note:", dErr);
         }
 
-        if (!shipData) {
-          try {
-            const shipRes = await fetch(getApiPath(`/api/shiprocket/serviceability?pincode=${cleanVal}`));
-            shipData = await shipRes.json();
-          } catch (sErr) {
-            console.warn("Shiprocket fallback serviceability note:", sErr);
-          }
-        }
-
         if (shipData?.success && shipData?.serviceable) {
           const codOk = shipData.cod === true;
           setDelhiveryCodAvailable(codOk);
@@ -2572,7 +2563,7 @@ interface CheckoutSubmitOptions {
           const methodLabel = isEmi
             ? `EMI on Card (${selectedEmiBankObj?.name || "Bank"} - ${selectedTenure} Months)`
             : "Credit/Debit Card";
-          window.location.href = `${targetThankYou}?payment_id=${encodeURIComponent(payId)}&order_id=${encodeURIComponent(confirmedOrderId)}&amount=${encodeURIComponent(totalPrice)}&total_amount=${encodeURIComponent(totalPrice)}&name=${encodeURIComponent(customerFullName)}&phone=${encodeURIComponent(formData.phone)}&method=${encodeURIComponent(methodLabel)}${verifyData.waybill ? `&waybill=${encodeURIComponent(verifyData.waybill)}` : ""}`;
+          window.location.href = `${targetThankYou}?payment_id=${encodeURIComponent(payId)}&order_id=${encodeURIComponent(confirmedOrderId)}&amount=${encodeURIComponent(totalPrice)}&total_amount=${encodeURIComponent(totalPrice)}&name=${encodeURIComponent(customerFullName)}&phone=${encodeURIComponent(formData.phone)}&method=${encodeURIComponent(methodLabel)}`;
         } catch (err: any) {
           console.error("Card payment verification error:", err);
           setIsVerifyingCardOtp(false);
@@ -2924,7 +2915,6 @@ interface CheckoutSubmitOptions {
         setIsProcessingPayment(false);
         setIsRedirectingToBank(false);
 
-        let generatedWaybill = "";
         let confirmedOrderId = orderData.orderId || orderData.id;
         try {
           const verifyRes = await fetch(getApiPath("/api/payments/verify"), {
@@ -2938,9 +2928,6 @@ interface CheckoutSubmitOptions {
             }),
           });
           const verifyData = await verifyRes.json();
-          if (verifyData?.waybill) {
-            generatedWaybill = verifyData.waybill;
-          }
           if (verifyData?.invoiceNumber || verifyData?.orderId) {
             confirmedOrderId = verifyData.invoiceNumber || verifyData.orderId;
           }
@@ -2953,7 +2940,7 @@ interface CheckoutSubmitOptions {
         const targetThankYou = window.location.pathname.startsWith("/aquaforceforgigworkers")
           ? "/aquaforceforgigworkers/thank-you"
           : "/thank-you";
-        window.location.href = `${targetThankYou}?payment_id=${encodeURIComponent(payId)}&order_id=${encodeURIComponent(confirmedOrderId)}&amount=${encodeURIComponent(totalPrice)}&total_amount=${encodeURIComponent(totalPrice)}&name=${encodeURIComponent(formData.fullName)}&phone=${encodeURIComponent(formData.phone)}&method=${encodeURIComponent(`${bank.name} Netbanking`)}${generatedWaybill ? `&waybill=${encodeURIComponent(generatedWaybill)}` : ""}`;
+        window.location.href = `${targetThankYou}?payment_id=${encodeURIComponent(payId)}&order_id=${encodeURIComponent(confirmedOrderId)}&amount=${encodeURIComponent(totalPrice)}&total_amount=${encodeURIComponent(totalPrice)}&name=${encodeURIComponent(formData.fullName)}&phone=${encodeURIComponent(formData.phone)}&method=${encodeURIComponent(`${bank.name} Netbanking`)}`;
       };
 
       const options: any = {
@@ -3105,8 +3092,6 @@ interface CheckoutSubmitOptions {
     setIsProcessingPayment(false);
     setIsAwaitingUpi(false);
 
-    let generatedWaybill = "";
-
     try {
       let verifyData = preVerifiedData;
       if (!verifyData?.success) {
@@ -3125,10 +3110,6 @@ interface CheckoutSubmitOptions {
         if (!verifyRes.ok || !verifyData?.success) {
           throw new Error(verifyData?.error || "Payment verification failed.");
         }
-      }
-
-      if (verifyData?.waybill) {
-        generatedWaybill = verifyData.waybill;
       }
 
       setIsCodSuccess(isCodOrder);
@@ -3152,7 +3133,7 @@ interface CheckoutSubmitOptions {
         ? "/aquaforceforgigworkers/thank-you"
         : "/thank-you";
       setTimeout(() => {
-        window.location.href = `${targetThankYou}?payment_id=${encodeURIComponent(payId)}&order_id=${encodeURIComponent(displayOrderId)}&amount=${encodeURIComponent(advanceAmountPaid)}&total_amount=${encodeURIComponent(totalAmount)}&cod_balance=${encodeURIComponent(codBalanceDue)}&name=${encodeURIComponent(formData.fullName)}&phone=${encodeURIComponent(formData.phone)}&method=${encodeURIComponent(isCodOrder ? "10% Cash on Delivery" : isEmiMode ? "No Cost EMI" : "Full Online Payment")}${generatedWaybill ? `&waybill=${encodeURIComponent(generatedWaybill)}` : ""}`;
+        window.location.href = `${targetThankYou}?payment_id=${encodeURIComponent(payId)}&order_id=${encodeURIComponent(displayOrderId)}&amount=${encodeURIComponent(advanceAmountPaid)}&total_amount=${encodeURIComponent(totalAmount)}&cod_balance=${encodeURIComponent(codBalanceDue)}&name=${encodeURIComponent(formData.fullName)}&phone=${encodeURIComponent(formData.phone)}&method=${encodeURIComponent(isCodOrder ? "10% Cash on Delivery" : isEmiMode ? "No Cost EMI" : "Full Online Payment")}`;
       }, 3000);
     } catch (verifyErr: any) {
       console.error("Payment verification error:", verifyErr);
@@ -7509,6 +7490,9 @@ interface CheckoutSubmitOptions {
                           </li>
                           <li className="flex items-center gap-2">
                             <span className="text-slate-400 font-normal">-</span> Corded Vacuum with Accessories
+                          </li>
+                          <li className="flex items-center gap-2">
+                            <span className="text-slate-400 font-normal">-</span> Heavy Duty Commercial Bag
                           </li>
                         </ul>
                       )}

@@ -71,7 +71,7 @@ export async function POST(req: Request) {
       },
     });
 
-    // Execute automated fulfillment pipeline (Shiprocket, Waybill, Invoice, Email notifications)
+    // Execute automated fulfillment pipeline (Invoice, Sheet, Email, WhatsApp, SMS notifications)
     const fulfillmentResult = await executeOrderFulfillment(order.id);
 
     return NextResponse.json({

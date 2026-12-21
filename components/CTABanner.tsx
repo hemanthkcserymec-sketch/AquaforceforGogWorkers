@@ -13,11 +13,11 @@ export default function CTABanner() {
       {/* Mobile Background Image */}
       <div className="sm:hidden absolute inset-0 z-0">
         <Image
-          src="/aquaforceforgigworkers/images/cta-banner-bg-mobile.webp"
+          src="/aquaforceforgigworkers/images/service%20page%20banner%206.webp"
           alt="Aquaforce Delivery Rider on Road"
           fill
           sizes="100vw"
-          className="object-cover object-bottom"
+          className="object-cover object-center"
         />
         {/* Soft bottom contrast gradient for crystal clear text readability over asphalt */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 via-30% to-transparent pointer-events-none" />
