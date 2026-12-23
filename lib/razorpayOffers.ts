@@ -385,14 +385,19 @@ const CACHE_TTL_MS = 60 * 1000; // 60 seconds TTL
  * Parses raw Razorpay GET /v1/offers response into structured offers
  */
 export function parseRazorpayOffersResponse(items: any[]): ParsedRazorpayOffersData {
-  const activeItems = (items || []).filter((o) => o.status === "ACTIVE");
+  const activeItems = (items || []).filter(
+    (o) => String(o.status || "").toUpperCase() === "ACTIVE"
+  );
   const noCostOffers: PromecOfferMeta[] = [];
   const cashbackOffers: RealPaymentOfferMeta[] = [];
   const allOfferIds: string[] = activeItems.map((o) => String(o.id)).filter(Boolean);
 
   activeItems.forEach((item) => {
-    const isNoCost = Array.isArray(item.benefits_types) && item.benefits_types.includes("NO_COST_EMI");
-    const isCashback = Array.isArray(item.benefits_types) && item.benefits_types.includes("CASHBACK");
+    const benefitTypes = Array.isArray(item.benefits_types)
+      ? item.benefits_types.map((t: any) => String(t || "").toUpperCase())
+      : [];
+    let isNoCost = benefitTypes.includes("NO_COST_EMI");
+    let isCashback = benefitTypes.includes("CASHBACK");
     const rules = item.rules?.items || [];
 
     const issuers = new Set<string>();
@@ -424,11 +429,18 @@ export function parseRazorpayOffersResponse(items: any[]): ParsedRazorpayOffersD
 
       const bItems = r.benefits?.items || [];
       bItems.forEach((b: any) => {
-        if (b.type === "no_cost_emi" && b.tenures) {
-          b.tenures.forEach((t: any) => tenures.add(Number(t)));
+        const bType = String(b.type || "").toLowerCase();
+        if (bType === "no_cost_emi") {
+          isNoCost = true;
+          if (b.tenures) {
+            b.tenures.forEach((t: any) => tenures.add(Number(t)));
+          }
         }
-        if (b.type === "cashback") {
-          if (b.unit === "PERCENTAGE") cashbackPercent = Number(b.value) / 100;
+        if (bType === "cashback") {
+          isCashback = true;
+          if (String(b.unit || "").toUpperCase() === "PERCENTAGE") {
+            cashbackPercent = Number(b.value) / 100;
+          }
           if (b.max_benefit_value) maxBenefitRupees = Number(b.max_benefit_value) / 100;
         }
       });

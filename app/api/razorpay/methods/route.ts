@@ -532,12 +532,18 @@ export async function GET(req: Request) {
         tnc: meta.tnc,
         benefits: ["CASHBACK"],
         cashbackAmount: effectiveCashback,
-        cashbackText: `${meta.cashbackPercent}% Cashback (Up to ₹${meta.maxBenefitRupees.toLocaleString("en-IN")})`,
+        cashbackText:
+          meta.cashbackPercent > 0
+            ? `${meta.cashbackPercent}% Cashback (Up to ₹${meta.maxBenefitRupees.toLocaleString("en-IN")})`
+            : meta.subtitle || meta.title,
         cashbackOfferId: meta.id,
         interestSavedAmount: 0,
         totalSavingsAmount: effectiveCashback,
-        badgeText: `${meta.cashbackPercent}% CASHBACK`,
-        highlightText: `${meta.cashbackPercent}% Cashback up to ₹${meta.maxBenefitRupees.toLocaleString("en-IN")}`,
+        badgeText: meta.cashbackPercent > 0 ? `${meta.cashbackPercent}% CASHBACK` : "SPECIAL OFFER",
+        highlightText:
+          meta.cashbackPercent > 0
+            ? `${meta.cashbackPercent}% Cashback up to ₹${meta.maxBenefitRupees.toLocaleString("en-IN")}`
+            : meta.subtitle || meta.title,
       };
     });
 
