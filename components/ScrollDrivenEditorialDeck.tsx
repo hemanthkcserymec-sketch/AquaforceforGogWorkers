@@ -166,7 +166,7 @@ export default function ScrollDrivenEditorialDeck({
             aria-label="PROMEC Home"
           >
             <Image
-              src="/aquaforceforgigworkers/images/promec-logo.svg"
+              src="/aquaforceforservicepartner/images/promec-logo.svg"
               alt="PROMEC"
               fill
               sizes="(max-width: 640px) 130px, 160px"

@@ -178,7 +178,7 @@ export default function BulkEnquiryModal({
     setErrorMsg("");
 
     try {
-      const res = await fetch("/aquaforceforgigworkers/api/enquiry", {
+      const res = await fetch("/aquaforceforservicepartner/api/enquiry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

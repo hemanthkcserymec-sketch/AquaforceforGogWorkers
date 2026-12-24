@@ -232,10 +232,10 @@ const BOTTOM_PILLS = [
 
 export default function ProblemsSolution() {
   const [kitImageSrc, setKitImageSrc] = React.useState(
-    "/aquaforceforgigworkers/images/Image%201.webp"
+    "/aquaforceforservicepartner/images/Image%201.webp"
   );
   const [problemImageSrc, setProblemImageSrc] = React.useState(
-    "/aquaforceforgigworkers/images/pressure-washer%20landing%20page%20banner%204.webp"
+    "/aquaforceforservicepartner/images/pressure-washer%20landing%20page%20banner%204.webp"
   );
 
   return (
@@ -314,8 +314,8 @@ export default function ProblemsSolution() {
                     sizes="(max-width: 768px) 100vw, 420px"
                     className="object-cover object-center"
                     onError={() => {
-                      if (problemImageSrc.startsWith("/aquaforceforgigworkers")) {
-                        setProblemImageSrc(problemImageSrc.replace("/aquaforceforgigworkers", ""));
+                      if (problemImageSrc.startsWith("/aquaforceforservicepartner")) {
+                        setProblemImageSrc(problemImageSrc.replace("/aquaforceforservicepartner", ""));
                       }
                     }}
                   />
@@ -412,12 +412,12 @@ export default function ProblemsSolution() {
                       sizes="(max-width: 768px) 100vw, 420px"
                       className="object-contain object-center"
                       onError={() => {
-                        if (kitImageSrc === "/aquaforceforgigworkers/images/Image%201.webp") {
+                        if (kitImageSrc === "/aquaforceforservicepartner/images/Image%201.webp") {
                           setKitImageSrc("/images/Image%201.webp");
                         } else if (!kitImageSrc.includes("promec-aquaforce-1400-psi-kit") && !kitImageSrc.includes("Product%20mockup")) {
-                          setKitImageSrc("/aquaforceforgigworkers/images/promec-aquaforce-1400-psi-kit.webp");
+                          setKitImageSrc("/aquaforceforservicepartner/images/promec-aquaforce-1400-psi-kit.webp");
                         } else {
-                          setKitImageSrc("/aquaforceforgigworkers/images/Remainig%20images/Product%20mockup%204Y.webp");
+                          setKitImageSrc("/aquaforceforservicepartner/images/Remainig%20images/Product%20mockup%204Y.webp");
                         }
                       }}
                     />

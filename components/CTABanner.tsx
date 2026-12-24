@@ -13,7 +13,7 @@ export default function CTABanner() {
       {/* Mobile Background Image */}
       <div className="sm:hidden absolute inset-0 z-0">
         <Image
-          src="/aquaforceforgigworkers/images/service%20page%20banner%206.webp"
+          src="/aquaforceforservicepartner/images/service%20page%20banner%206.webp"
           alt="Aquaforce Delivery Rider on Road"
           fill
           sizes="100vw"
@@ -26,7 +26,7 @@ export default function CTABanner() {
       {/* Desktop Background Image */}
       <div className="hidden sm:block absolute inset-0 z-0">
         <Image
-          src="/aquaforceforgigworkers/images/cta-banner-bg.webp"
+          src="/aquaforceforservicepartner/images/cta-banner-bg.webp"
           alt="Aquaforce Delivery Rider on Road"
           fill
           sizes="100vw"

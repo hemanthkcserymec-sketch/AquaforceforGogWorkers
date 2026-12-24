@@ -39,7 +39,7 @@ function CommercialInvoiceContent() {
       setError(null);
       try {
         const res = await fetch(
-          `/aquaforceforgigworkers/api/account/orders?orderId=${encodeURIComponent(lookupId)}`,
+          `/aquaforceforservicepartner/api/account/orders?orderId=${encodeURIComponent(lookupId)}`,
           { cache: "no-store" }
         );
         const data = await res.json();

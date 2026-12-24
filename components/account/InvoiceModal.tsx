@@ -43,7 +43,7 @@ export default function InvoiceModal({ order, isOpen, onClose }: InvoiceModalPro
               </a>
             )}
             <a
-              href={`/aquaforceforgigworkers/invoices/${encodeURIComponent(
+              href={`/aquaforceforservicepartner/invoices/${encodeURIComponent(
                 invoice.invoiceNumber
               )}?orderId=${encodeURIComponent(order.id)}`}
               target="_blank"

@@ -247,14 +247,14 @@ export default function PerformanceVideoPlayer({
                 muted={isMuted}
                 playsInline
                 preload="none"
-                poster="/aquaforceforgigworkers/images/Remainig%20images/features%20image.webp"
+                poster="/aquaforceforservicepartner/images/Remainig%20images/features%20image.webp"
                 onEnded={handleVideoEnded}
                 onClick={togglePlay}
                 className="w-full h-full object-cover cursor-pointer block"
               >
                 {shouldLoadVideo && (
                   <source
-                    src={mediaUrl("/aquaforceforgigworkers/ASMR_PROMEC_LAPTOP_compressed.mp4")}
+                    src={mediaUrl("/aquaforceforservicepartner/ASMR_PROMEC_LAPTOP_compressed.mp4")}
                     type="video/mp4"
                   />
                 )}
@@ -319,7 +319,7 @@ export default function PerformanceVideoPlayer({
           >
             <div className="relative w-full h-full flex items-center justify-center p-3 sm:p-6">
               <img
-                src="/aquaforceforgigworkers/images/Remainig%20images/features%20image.webp"
+                src="/aquaforceforservicepartner/images/Remainig%20images/features%20image.webp"
                 alt="Aquaforce 1400 PSI TECH portable high pressure washer machine"
                 loading="lazy"
                 decoding="async"

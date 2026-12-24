@@ -1,6 +1,6 @@
 # Mandatory Testing & Deployment Checklist (Before Every Release)
 
-No code or asset change may be pushed/deployed to production (`promectools.in/aquaforceforgigworkers`) until **all 7 sections** below pass.
+No code or asset change may be pushed/deployed to production (`promectools.in/aquaforceforservicepartner`) until **all 7 sections** below pass.
 
 ---
 
@@ -15,7 +15,7 @@ No code or asset change may be pushed/deployed to production (`promectools.in/aq
   - **BULK INQUIRY** (Hero slides 1–4) → `/inquiryform`
   - **Header → Categories**:
     - `Autocare` → `https://www.promectools.in/aquaforceforautocare`
-    - `Service Partners` → `/aquaforceforgigworkers`
+    - `Service Partners` → `/aquaforceforservicepartner`
     - `Home Care` → `/inquiryform?category=Home+Care...`
     - `Corporate & Facility Care` → `/inquiryform?category=Corporate+%26+Facility+Care...`
   - **My Account** (Header avatar & Footer) → Unified PROMEC Master Account (`/account` on unified host)
@@ -29,7 +29,7 @@ No code or asset change may be pushed/deployed to production (`promectools.in/aq
 - [ ] **Mobile (375px–430px)**: Chrome (Android) & Safari (iOS) — hamburger menu, navbar `Categories` pill, sticky `BUY NOW` bar, touch swipe on Hero & Use Cases, no overlapping modals.
 
 ## 3. Sales Funnel Validation
-- [ ] **Purchase Funnel**: Ad Landing (`/aquaforceforgigworkers`) → `BUY NOW` → OTP Verification (`/api/otp/send` + `/api/otp/verify`) → Checkout (`/api/orders/create`) → Payment (`/api/payments/verify`) → `/thank-you` → Order visible in Account.
+- [ ] **Purchase Funnel**: Ad Landing (`/aquaforceforservicepartner`) → `BUY NOW` → OTP Verification (`/api/otp/send` + `/api/otp/verify`) → Checkout (`/api/orders/create`) → Payment (`/api/payments/verify`) → `/thank-you` → Order visible in Account.
 - [ ] **Lead Generation Funnel**: Ad Landing / `Categories` → `BULK INQUIRY` (`/inquiryform`) → Submit (`/api/enquiry`) → `/inquiryform/thank-you` + Google Sheet row + WhatsApp confirmation.
 
 ## 4. Tracking & Analytics Verification
@@ -64,7 +64,7 @@ No code or asset change may be pushed/deployed to production (`promectools.in/aq
   ```bash
   node scripts/verify-release.mjs --url=https://www.promectools.in
   ```
-- [ ] Open `https://www.promectools.in/aquaforceforgigworkers` in an incognito window:
+- [ ] Open `https://www.promectools.in/aquaforceforservicepartner` in an incognito window:
   - Confirm Hero loads under 2 seconds, zero 404/400 requests in DevTools Network tab, and **Categories → Autocare** opens `https://www.promectools.in/aquaforceforautocare`.
-- [ ] Verify live health endpoint: `https://www.promectools.in/aquaforceforgigworkers/api/health` returns `{"status":"healthy"}`.
+- [ ] Verify live health endpoint: `https://www.promectools.in/aquaforceforservicepartner/api/health` returns `{"status":"healthy"}`.
 - [ ] Monitor Google Sheets (Signups & Enquiries), Razorpay Dashboard (payments/webhooks), Shiprocket/Delhivery shipments, and Meta Events Manager for real-time events.

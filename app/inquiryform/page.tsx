@@ -141,7 +141,7 @@ function InquiryFormContent() {
     setErrorMsg("");
 
     try {
-      const res = await fetch("/aquaforceforgigworkers/api/enquiry", {
+      const res = await fetch("/aquaforceforservicepartner/api/enquiry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -216,7 +216,7 @@ function InquiryFormContent() {
           >
             <div className="relative w-[135px] h-[28px] sm:w-[170px] sm:h-[34px]">
               <Image
-                src="/aquaforceforgigworkers/images/promec-logo.svg"
+                src="/aquaforceforservicepartner/images/promec-logo.svg"
                 alt="PROMEC"
                 fill
                 priority

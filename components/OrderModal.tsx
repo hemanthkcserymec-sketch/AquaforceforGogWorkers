@@ -44,7 +44,7 @@ const SpeedingTruckIcon = ({ className = "w-5 h-5 text-[#0066cc]" }: { className
 
 const getApiPath = (endpoint: string) => {
   const clean = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
-  return `/aquaforceforgigworkers${clean}`;
+  return `/aquaforceforservicepartner${clean}`;
 };
 
 const saveCustomerSessionToStorage = (customerPhone: string, customerFullName: string, addressDetails?: any) => {
@@ -981,12 +981,12 @@ const PRODUCT_DATA = {
       hex: "#f5c518",
       inStock: true,
       images: [
-        "/aquaforceforgigworkers/images/products/yellow/1.webp",
-        "/aquaforceforgigworkers/images/products/yellow/2.webp",
-        "/aquaforceforgigworkers/images/products/yellow/3.webp",
-        "/aquaforceforgigworkers/images/products/yellow/4.webp",
-        "/aquaforceforgigworkers/images/products/yellow/5.webp",
-        "/aquaforceforgigworkers/images/products/yellow/6.webp",
+        "/aquaforceforservicepartner/images/products/yellow/1.webp",
+        "/aquaforceforservicepartner/images/products/yellow/2.webp",
+        "/aquaforceforservicepartner/images/products/yellow/3.webp",
+        "/aquaforceforservicepartner/images/products/yellow/4.webp",
+        "/aquaforceforservicepartner/images/products/yellow/5.webp",
+        "/aquaforceforservicepartner/images/products/yellow/6.webp",
       ],
     },
     {
@@ -994,12 +994,12 @@ const PRODUCT_DATA = {
       hex: "#0066cc",
       inStock: false,
       images: [
-        "/aquaforceforgigworkers/images/products/blue/1.webp",
-        "/aquaforceforgigworkers/images/products/blue/2.webp",
-        "/aquaforceforgigworkers/images/products/blue/3.webp",
-        "/aquaforceforgigworkers/images/products/blue/4.webp",
-        "/aquaforceforgigworkers/images/products/blue/5.webp",
-        "/aquaforceforgigworkers/images/products/blue/6.webp",
+        "/aquaforceforservicepartner/images/products/blue/1.webp",
+        "/aquaforceforservicepartner/images/products/blue/2.webp",
+        "/aquaforceforservicepartner/images/products/blue/3.webp",
+        "/aquaforceforservicepartner/images/products/blue/4.webp",
+        "/aquaforceforservicepartner/images/products/blue/5.webp",
+        "/aquaforceforservicepartner/images/products/blue/6.webp",
       ],
     },
   ],
@@ -2557,8 +2557,8 @@ interface CheckoutSubmitOptions {
 
           saveCustomerSessionToStorage(formData.phone, customerFullName, formData);
 
-          const targetThankYou = window.location.pathname.startsWith("/aquaforceforgigworkers")
-            ? "/aquaforceforgigworkers/thank-you"
+          const targetThankYou = window.location.pathname.startsWith("/aquaforceforservicepartner")
+            ? "/aquaforceforservicepartner/thank-you"
             : "/thank-you";
           const methodLabel = isEmi
             ? `EMI on Card (${selectedEmiBankObj?.name || "Bank"} - ${selectedTenure} Months)`
@@ -2937,8 +2937,8 @@ interface CheckoutSubmitOptions {
 
         saveCustomerSessionToStorage(formData.phone, formData.fullName, formData);
 
-        const targetThankYou = window.location.pathname.startsWith("/aquaforceforgigworkers")
-          ? "/aquaforceforgigworkers/thank-you"
+        const targetThankYou = window.location.pathname.startsWith("/aquaforceforservicepartner")
+          ? "/aquaforceforservicepartner/thank-you"
           : "/thank-you";
         window.location.href = `${targetThankYou}?payment_id=${encodeURIComponent(payId)}&order_id=${encodeURIComponent(confirmedOrderId)}&amount=${encodeURIComponent(totalPrice)}&total_amount=${encodeURIComponent(totalPrice)}&name=${encodeURIComponent(formData.fullName)}&phone=${encodeURIComponent(formData.phone)}&method=${encodeURIComponent(`${bank.name} Netbanking`)}`;
       };
@@ -3129,8 +3129,8 @@ interface CheckoutSubmitOptions {
 
       saveCustomerSessionToStorage(formData.phone, formData.fullName, formData);
 
-      const targetThankYou = window.location.pathname.startsWith("/aquaforceforgigworkers")
-        ? "/aquaforceforgigworkers/thank-you"
+      const targetThankYou = window.location.pathname.startsWith("/aquaforceforservicepartner")
+        ? "/aquaforceforservicepartner/thank-you"
         : "/thank-you";
       setTimeout(() => {
         window.location.href = `${targetThankYou}?payment_id=${encodeURIComponent(payId)}&order_id=${encodeURIComponent(displayOrderId)}&amount=${encodeURIComponent(advanceAmountPaid)}&total_amount=${encodeURIComponent(totalAmount)}&cod_balance=${encodeURIComponent(codBalanceDue)}&name=${encodeURIComponent(formData.fullName)}&phone=${encodeURIComponent(formData.phone)}&method=${encodeURIComponent(isCodOrder ? "10% Cash on Delivery" : isEmiMode ? "No Cost EMI" : "Full Online Payment")}`;
@@ -6450,7 +6450,7 @@ interface CheckoutSubmitOptions {
                                   value={
                                     showQrCode && inlineQrOrder?.upiIntentUrl
                                       ? inlineQrOrder.upiIntentUrl
-                                      : "https://promectools.in/aquaforceforgigworkers"
+                                      : "https://promectools.in/aquaforceforservicepartner"
                                   }
                                   size={144}
                                   level="M"
@@ -7093,7 +7093,7 @@ interface CheckoutSubmitOptions {
                       {/* Delivery Info on right side */}
                       <div className="flex items-center gap-2 text-xs sm:text-[13px] text-slate-800 font-semibold font-open-sans">
                         <Image
-                          src="/aquaforceforgigworkers/images/TRUCK-03.svg"
+                          src="/aquaforceforservicepartner/images/TRUCK-03.svg"
                           alt="Express Delivery Truck"
                           width={36}
                           height={36}

@@ -64,11 +64,11 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/aquaforceforgigworkers/images/favicon.ico" },
-      { url: "/aquaforceforgigworkers/favicon.ico" },
+      { url: "/aquaforceforservicepartner/images/favicon.ico" },
+      { url: "/aquaforceforservicepartner/favicon.ico" },
     ],
-    shortcut: "/aquaforceforgigworkers/images/favicon.ico",
-    apple: "/aquaforceforgigworkers/images/favicon.ico",
+    shortcut: "/aquaforceforservicepartner/images/favicon.ico",
+    apple: "/aquaforceforservicepartner/images/favicon.ico",
   },
 };
 

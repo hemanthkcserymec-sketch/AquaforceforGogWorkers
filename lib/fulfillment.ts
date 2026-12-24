@@ -66,7 +66,7 @@ async function sendConfirmationEmailHtml(params: {
     });
 
     const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://promectools.in").replace(/\/+$/, "");
-    const webInvoiceLink = `${siteBase}/aquaforceforgigworkers/invoices/${encodeURIComponent(
+    const webInvoiceLink = `${siteBase}/aquaforceforservicepartner/invoices/${encodeURIComponent(
       params.displayOrderId
     )}?orderId=${encodeURIComponent(params.orderId)}`;
 
@@ -430,7 +430,7 @@ async function executeOrderFulfillmentInternal(orderId: string): Promise<Fulfill
 
       const bannerUrl =
         process.env.WHATSAPP_BANNER_IMAGE_URL ||
-        "https://promectools.in/aquaforceforgigworkers/images/order-confirmation-banner.png";
+        "https://promectools.in/aquaforceforservicepartner/images/order-confirmation-banner.png";
 
       const waRes = await fetch("https://backend.aisensy.com/campaign/t1/api/v2", {
         method: "POST",

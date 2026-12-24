@@ -66,7 +66,7 @@ function ThankYouContent() {
           aria-label="PROMEC Home"
         >
           <Image
-            src="/aquaforceforgigworkers/images/promec-logo.svg"
+            src="/aquaforceforservicepartner/images/promec-logo.svg"
             alt="PROMEC"
             fill
             sizes="(max-width: 640px) 150px, 180px"
@@ -187,7 +187,7 @@ function ThankYouContent() {
               <span className="text-[#64748b] font-medium font-open-sans">Shipping Partner</span>
               <span className="text-emerald-700 font-bold font-open-sans flex items-center gap-1.5">
                 <Image
-                  src="/aquaforceforgigworkers/images/TRUCK-03.svg"
+                  src="/aquaforceforservicepartner/images/TRUCK-03.svg"
                   alt="Express Delivery Truck"
                   width={28}
                   height={28}

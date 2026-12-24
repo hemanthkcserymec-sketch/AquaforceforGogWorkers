@@ -1,44 +1,56 @@
 {
+  "redirects": [
+    {
+      "source": "/aquaforceforgigworkers",
+      "destination": "/aquaforceforservicepartner",
+      "permanent": true
+    },
+    {
+      "source": "/aquaforceforgigworkers/:path*",
+      "destination": "/aquaforceforservicepartner/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/",
-      "destination": "/aquaforceforgigworkers"
+      "destination": "/aquaforceforservicepartner"
     },
     {
       "source": "/thank-you",
-      "destination": "/aquaforceforgigworkers/thank-you"
+      "destination": "/aquaforceforservicepartner/thank-you"
     },
     {
       "source": "/inquiryform",
-      "destination": "/aquaforceforgigworkers/inquiryform"
+      "destination": "/aquaforceforservicepartner/inquiryform"
     },
     {
       "source": "/inquiryform/:path*",
-      "destination": "/aquaforceforgigworkers/inquiryform/:path*"
+      "destination": "/aquaforceforservicepartner/inquiryform/:path*"
     },
     {
       "source": "/privacy-policy",
-      "destination": "/aquaforceforgigworkers/privacy-policy"
+      "destination": "/aquaforceforservicepartner/privacy-policy"
     },
     {
       "source": "/terms-of-service",
-      "destination": "/aquaforceforgigworkers/terms-of-service"
+      "destination": "/aquaforceforservicepartner/terms-of-service"
     },
     {
       "source": "/terms-and-conditions",
-      "destination": "/aquaforceforgigworkers/terms-and-conditions"
+      "destination": "/aquaforceforservicepartner/terms-and-conditions"
     },
     {
       "source": "/cancellation-policy",
-      "destination": "/aquaforceforgigworkers/cancellation-policy"
+      "destination": "/aquaforceforservicepartner/cancellation-policy"
     },
     {
       "source": "/refund-policy",
-      "destination": "/aquaforceforgigworkers/refund-policy"
+      "destination": "/aquaforceforservicepartner/refund-policy"
     },
     {
       "source": "/api/:path*",
-      "destination": "/aquaforceforgigworkers/api/:path*"
+      "destination": "/aquaforceforservicepartner/api/:path*"
     }
   ]
 }

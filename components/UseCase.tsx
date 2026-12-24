@@ -5,27 +5,27 @@ import { ExpandableGallery } from "@/components/ui/gallery-animation";
 
 const USE_CASES = [
   {
-    image: "/aquaforceforgigworkers/images/use-cases/1.webp",
+    image: "/aquaforceforservicepartner/images/use-cases/1.webp",
     title: "Car Cleaning",
     desc: "Exterior washing + interior vacuuming",
   },
   {
-    image: "/aquaforceforgigworkers/images/use-cases/2.webp",
+    image: "/aquaforceforservicepartner/images/use-cases/2.webp",
     title: "Bike Cleaning",
     desc: "Complete bike wash + deep chain degreasing",
   },
   {
-    image: "/aquaforceforgigworkers/images/use-cases/3.1.webp",
+    image: "/aquaforceforservicepartner/images/use-cases/3.1.webp",
     title: "Home Cleaning",
     desc: "Balcony, floor tiles, windows & outdoor furniture deep cleaning",
   },
   {
-    image: "/aquaforceforgigworkers/images/use-cases/4.1.webp",
+    image: "/aquaforceforservicepartner/images/use-cases/4.1.webp",
     title: "Office Cleaning",
     desc: "Commercial entryways, glass panels, carpets & floor washing",
   },
   {
-    image: "/aquaforceforgigworkers/images/use-cases/5.webp",
+    image: "/aquaforceforservicepartner/images/use-cases/5.webp",
     title: "Industrial Cleaning",
     desc: "Solar panels, machinery, warehouse floors & industrial facilities",
   },

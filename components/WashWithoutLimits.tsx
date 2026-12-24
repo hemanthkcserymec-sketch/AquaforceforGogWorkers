@@ -36,7 +36,7 @@ export default function WashWithoutLimits() {
           {/* Left Portrait Image: Car Interior Vacuum / Detailing */}
           <div className="relative w-full h-[185px] xs:h-[215px] sm:h-[290px] rounded-[14px] xs:rounded-[18px] overflow-hidden shadow-sm">
             <Image
-              src="/aquaforceforgigworkers/images/Remainig%20images/left.webp"
+              src="/aquaforceforservicepartner/images/Remainig%20images/left.webp"
               alt="Aquaforce 1400 cordless vehicle detailing"
               fill
               sizes="(max-width: 768px) 100vw, 50vw"
@@ -47,7 +47,7 @@ export default function WashWithoutLimits() {
           {/* Right Portrait Image: Car Exterior Washing */}
           <div className="relative w-full h-[185px] xs:h-[215px] sm:h-[290px] rounded-[14px] xs:rounded-[18px] overflow-hidden shadow-sm">
             <Image
-              src="/aquaforceforgigworkers/images/Remainig%20images/right.webp"
+              src="/aquaforceforservicepartner/images/Remainig%20images/right.webp"
               alt="Aquaforce 1400 outdoor car detailing"
               fill
               sizes="(max-width: 768px) 100vw, 50vw"
@@ -94,7 +94,7 @@ export default function WashWithoutLimits() {
         {/* Left Column Image (Edge-to-Edge) */}
         <ScrollReveal direction="right" className="md:col-span-4 relative h-full min-h-[340px] overflow-hidden">
           <Image
-            src="/aquaforceforgigworkers/images/Remainig%20images/left.webp"
+            src="/aquaforceforservicepartner/images/Remainig%20images/left.webp"
             alt="Aquaforce 1400 cordless vehicle detailing"
             fill
             sizes="(max-width: 1024px) 50vw, 35vw"
@@ -158,7 +158,7 @@ export default function WashWithoutLimits() {
         {/* Right Column Image (Edge-to-Edge) */}
         <ScrollReveal direction="left" className="md:col-span-4 relative h-full min-h-[340px] overflow-hidden">
           <Image
-            src="/aquaforceforgigworkers/images/Remainig%20images/right.webp"
+            src="/aquaforceforservicepartner/images/Remainig%20images/right.webp"
             alt="Aquaforce 1400 outdoor car detailing"
             fill
             sizes="(max-width: 1024px) 50vw, 35vw"

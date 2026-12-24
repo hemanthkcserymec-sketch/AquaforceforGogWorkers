@@ -135,14 +135,14 @@ export default function WhatsInTheBox() {
                 preload="none"
                 loop
                 muted
-                poster={mediaUrl("/aquaforceforgigworkers/images/Whats%20inside%20the%20box%20%20with%20bag%20yellow%201.webp")}
+                poster={mediaUrl("/aquaforceforservicepartner/images/Whats%20inside%20the%20box%20%20with%20bag%20yellow%201.webp")}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
                 className="w-full h-full object-cover object-center"
               >
                 {shouldLoadVideo && (
                   <source
-                    src={mediaUrl("/aquaforceforgigworkers/Promec_Unboxing_30s.mp4")}
+                    src={mediaUrl("/aquaforceforservicepartner/Promec_Unboxing_30s.mp4")}
                     type="video/mp4"
                   />
                 )}

@@ -62,7 +62,7 @@ export default function CancelOrderModal({
 
     try {
       const res = await fetch(
-        `/aquaforceforgigworkers/api/account/orders/${encodeURIComponent(order.id)}/cancel`,
+        `/aquaforceforservicepartner/api/account/orders/${encodeURIComponent(order.id)}/cancel`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

@@ -206,7 +206,7 @@ export default function Header() {
             }`}
           >
             <Image
-              src="/aquaforceforgigworkers/images/promec-logo.svg"
+              src="/aquaforceforservicepartner/images/promec-logo.svg"
               alt="PROMEC"
               fill
               priority
@@ -376,7 +376,7 @@ export default function Header() {
           >
             <div className="relative w-full h-full">
               <Image
-                src="/aquaforceforgigworkers/images/user-3d-avatar.png"
+                src="/aquaforceforservicepartner/images/user-3d-avatar.png"
                 alt="My Account"
                 fill
                 sizes="38px"

@@ -140,7 +140,7 @@ export default function DisputeModal({
     setSubmitting(true);
 
     try {
-      const res = await fetch("/aquaforceforgigworkers/api/account/disputes", {
+      const res = await fetch("/aquaforceforservicepartner/api/account/disputes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

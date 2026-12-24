@@ -5,15 +5,27 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  basePath: "/aquaforceforgigworkers",
+  basePath: "/aquaforceforservicepartner",
   devIndicators: false,
   async redirects() {
     return [
       {
         source: "/",
-        destination: "/aquaforceforgigworkers",
+        destination: "/aquaforceforservicepartner",
         basePath: false,
         permanent: false,
+      },
+      {
+        source: "/aquaforceforgigworkers",
+        destination: "/aquaforceforservicepartner",
+        basePath: false,
+        permanent: true,
+      },
+      {
+        source: "/aquaforceforgigworkers/:path*",
+        destination: "/aquaforceforservicepartner/:path*",
+        basePath: false,
+        permanent: true,
       },
     ];
   },

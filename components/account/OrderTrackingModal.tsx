@@ -39,7 +39,7 @@ export default function OrderTrackingModal({
     setLoading(true);
     try {
       const res = await fetch(
-        `/aquaforceforgigworkers/api/account/orders?orderId=${encodeURIComponent(order.id)}`
+        `/aquaforceforservicepartner/api/account/orders?orderId=${encodeURIComponent(order.id)}`
       );
       const data = await res.json();
       if (data.success && data.tracking) {

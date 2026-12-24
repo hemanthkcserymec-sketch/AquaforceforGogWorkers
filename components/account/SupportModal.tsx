@@ -58,7 +58,7 @@ export default function SupportModal({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/aquaforceforgigworkers/api/account/support", {
+      const res = await fetch("/aquaforceforservicepartner/api/account/support", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

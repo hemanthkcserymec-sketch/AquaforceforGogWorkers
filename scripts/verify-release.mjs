@@ -13,7 +13,7 @@ import path from "node:path";
 import { spawn, execSync } from "node:child_process";
 
 const ROOT = process.cwd();
-const BASE_PATH = "/aquaforceforgigworkers";
+const BASE_PATH = "/aquaforceforservicepartner";
 const MAX_WEBP_BYTES = 450 * 1024; // 450 KB guardrail to prevent multi-MB asset regressions
 
 const args = process.argv.slice(2);
@@ -63,7 +63,7 @@ function runStaticChecks() {
   ];
 
   // 1a. Verify all local static asset URLs exist in public/ and have no unencoded '&'
-  const assetRegex = /\/aquaforceforgigworkers\/((?:images|cart page images|UPI options|wallet-options)[^"'`\s)]+\.(?:webp|png|jpe?g|svg|ico)|[^"'`\s)]+\.mp4)/gi;
+  const assetRegex = /\/aquaforceforservicepartner\/((?:images|cart page images|UPI options|wallet-options)[^"'`\s)]+\.(?:webp|png|jpe?g|svg|ico)|[^"'`\s)]+\.mp4)/gi;
   const checkedAssets = new Set();
 
   for (const file of codeFiles) {

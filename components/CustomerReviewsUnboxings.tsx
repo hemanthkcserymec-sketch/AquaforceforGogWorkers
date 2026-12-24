@@ -13,7 +13,7 @@ interface CustomerVideoItem {
   posterSrc: string;
 }
 
-const ASSET_PREFIX = "/aquaforceforgigworkers/customer-videos";
+const ASSET_PREFIX = "/aquaforceforservicepartner/customer-videos";
 
 const CUSTOMER_VIDEOS: CustomerVideoItem[] = [
   {

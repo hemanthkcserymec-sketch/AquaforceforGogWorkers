@@ -4,22 +4,22 @@ import PerformanceVideoPlayer from "./PerformanceVideoPlayer";
 
 const FEATURES_LEFT = [
   {
-    iconSrc: "/aquaforceforgigworkers/images/Engineered/Precision%20engineering-01%20Powerful%20Battery%20Operation.svg",
+    iconSrc: "/aquaforceforservicepartner/images/Engineered/Precision%20engineering-01%20Powerful%20Battery%20Operation.svg",
     title: "Powerful Battery Operation",
     desc: "High-voltage lithium cells deliver constant output throughout every wash cycle",
   },
   {
-    iconSrc: "/aquaforceforgigworkers/images/Engineered/Precision%20engineering-02%203%20Hours%20Continuous%20Use.svg",
+    iconSrc: "/aquaforceforservicepartner/images/Engineered/Precision%20engineering-02%203%20Hours%20Continuous%20Use.svg",
     title: "3 Hours Continuous Use",
     desc: "Extended runtime for multiple vehicle cleaning sessions",
   },
   {
-    iconSrc: "/aquaforceforgigworkers/images/Engineered/Precision%20engineering-03%20No%20Power%20Socket%20Required.svg",
+    iconSrc: "/aquaforceforservicepartner/images/Engineered/Precision%20engineering-03%20No%20Power%20Socket%20Required.svg",
     title: "No Power Socket Required",
     desc: "Complete operational freedom anywhere without relying on external power sources",
   },
   {
-    iconSrc: "/aquaforceforgigworkers/images/Engineered/Precision%20engineering-04%20Cordless%20%26%20Portable.svg",
+    iconSrc: "/aquaforceforservicepartner/images/Engineered/Precision%20engineering-04%20Cordless%20%26%20Portable.svg",
     title: "Cordless & Portable",
     desc: "Zero cables, lightweight chassis for easy maneuvering",
   },
@@ -27,22 +27,22 @@ const FEATURES_LEFT = [
 
 const FEATURES_RIGHT = [
   {
-    iconSrc: "/aquaforceforgigworkers/images/Engineered/Precision%20engineering-05%20Built-In%20Pressure%20Pump.svg",
+    iconSrc: "/aquaforceforservicepartner/images/Engineered/Precision%20engineering-05%20Built-In%20Pressure%20Pump.svg",
     title: "Built-In Pressure Pump",
     desc: "Precision engineering delivers 1400 PSI directly from an integrated internal pump",
   },
   {
-    iconSrc: "/aquaforceforgigworkers/images/Engineered/Precision%20engineering-06%20Vehicle%20Optimised.svg",
+    iconSrc: "/aquaforceforservicepartner/images/Engineered/Precision%20engineering-06%20Vehicle%20Optimised.svg",
     title: "Vehicle Optimised",
     desc: "Precision nozzle for targeted cleaning on wheels, panels, and tight crevices",
   },
   {
-    iconSrc: "/aquaforceforgigworkers/images/Engineered/Precision%20engineering-07%20Zero%20Power%20Reliance.svg",
+    iconSrc: "/aquaforceforservicepartner/images/Engineered/Precision%20engineering-07%20Zero%20Power%20Reliance.svg",
     title: "Zero Power Reliance",
     desc: "Operates fully independent of electrical outlets, extension cords, or generators",
   },
   {
-    iconSrc: "/aquaforceforgigworkers/images/Engineered/Precision%20engineering-08%20Compact%20%26%20Easy%20to%20Carry.svg",
+    iconSrc: "/aquaforceforservicepartner/images/Engineered/Precision%20engineering-08%20Compact%20%26%20Easy%20to%20Carry.svg",
     title: "Compact & Easy to Carry",
     desc: "Dual-module design fits in any vehicle trunk for easy transport and storage",
   },

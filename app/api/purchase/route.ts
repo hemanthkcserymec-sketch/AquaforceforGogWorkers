@@ -156,7 +156,7 @@ export async function POST(req: Request) {
       const fullAddress = sanitizeWhatsAppParam(`${deliveryAddress}, ${city}, ${state} - ${pincode}`);
       const bannerUrl =
         process.env.WHATSAPP_BANNER_IMAGE_URL ||
-        "https://promectools.in/aquaforceforgigworkers/images/order-confirmation-banner.png";
+        "https://promectools.in/aquaforceforservicepartner/images/order-confirmation-banner.png";
 
       try {
         const aiRes = await fetch("https://backend.aisensy.com/campaign/t1/api/v2", {

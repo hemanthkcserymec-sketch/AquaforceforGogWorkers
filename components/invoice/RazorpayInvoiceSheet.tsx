@@ -35,7 +35,7 @@ export default function RazorpayInvoiceSheet({ invoice }: RazorpayInvoiceSheetPr
           {/* Seller Block */}
           <div className="p-3 flex items-start gap-3">
             <img
-              src="/aquaforceforgigworkers/images/amec-shield-logo.webp"
+              src="/aquaforceforservicepartner/images/amec-shield-logo.webp"
               alt="AMEC Mobility"
               className="w-14 h-14 object-contain shrink-0"
             />

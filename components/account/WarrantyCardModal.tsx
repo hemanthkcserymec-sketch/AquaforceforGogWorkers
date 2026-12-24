@@ -75,7 +75,7 @@ export default function WarrantyCardModal({
             <div className="bg-[#0b0c0e] px-3 py-1.5 rounded-lg flex items-center shadow-xs">
               <div className="relative w-[120px] h-[26px]">
                 <Image
-                  src="/aquaforceforgigworkers/images/promec-logo.svg"
+                  src="/aquaforceforservicepartner/images/promec-logo.svg"
                   alt="PROMEC"
                   fill
                   unoptimized

@@ -27,8 +27,8 @@ export function generateInvoiceEmailHtml(
 ): string {
   const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://promectools.in").replace(/\/+$/, "");
   const resolvedLogo =
-    logoUrl || `${siteBase}/aquaforceforgigworkers/images/amec-shield-logo-email.png`;
-  const webInvoiceUrl = `${siteBase}/aquaforceforgigworkers/invoices/${encodeURIComponent(
+    logoUrl || `${siteBase}/aquaforceforservicepartner/images/amec-shield-logo-email.png`;
+  const webInvoiceUrl = `${siteBase}/aquaforceforservicepartner/invoices/${encodeURIComponent(
     invoice.invoiceNumber
   )}?orderId=${encodeURIComponent(invoice.orderId)}`;
 

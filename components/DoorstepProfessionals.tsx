@@ -48,7 +48,7 @@ export default function DoorstepProfessionals() {
         {/* Mobile Background Image */}
         <div className="sm:hidden absolute inset-0">
           <Image
-            src="/aquaforceforgigworkers/images/doorstep-rider-bg-mobile.webp"
+            src="/aquaforceforservicepartner/images/doorstep-rider-bg-mobile.webp"
             alt="Cleaning professional riding motorcycle with Aquaforce gear"
             fill
             sizes="100vw"
@@ -62,7 +62,7 @@ export default function DoorstepProfessionals() {
         {/* Desktop Background Image */}
         <div className="hidden sm:block relative w-full h-full sm:translate-x-[12%] md:translate-x-[15%] lg:translate-x-[18%] sm:scale-[1.15] md:scale-[1.18] lg:scale-[1.22] origin-bottom">
           <Image
-            src="/aquaforceforgigworkers/images/doorstep-rider-bg.webp"
+            src="/aquaforceforservicepartner/images/doorstep-rider-bg.webp"
             alt="Cleaning professional riding motorcycle with Aquaforce gear"
             fill
             sizes="100vw"

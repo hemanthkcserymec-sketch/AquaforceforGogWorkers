@@ -9,7 +9,7 @@
 # --- Rewrites & Redirects ---
 [[redirects]]
   from = "/api/*"
-  to = "/aquaforceforgigworkers/api/:splat"
+  to = "/aquaforceforservicepartner/api/:splat"
   status = 200
   force = true
 
