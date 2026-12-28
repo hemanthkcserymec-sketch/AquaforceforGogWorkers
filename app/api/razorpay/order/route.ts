@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import Razorpay from "razorpay";
-import { getLiveRazorpayOfferIds, getPromecPayLaterOfferIds } from "@/lib/razorpayOffers";
+import { getLiveActiveOfferIds } from "@/lib/razorpayLiveOffers";
 
 export async function POST(req: Request) {
   try {
@@ -34,8 +34,8 @@ export async function POST(req: Request) {
       key_secret,
     });
 
-    // Resolve No-Cost EMI Subvention Offers dynamically directly from Razorpay
-    const configuredOffers = await getLiveRazorpayOfferIds();
+    // Resolve No-Cost EMI Subvention & Cashback Offers dynamically directly from Razorpay
+    const configuredOffers = await getLiveActiveOfferIds();
     const applicableOffers: string[] = [];
 
     if (Array.isArray(offers) && offers.length > 0) {

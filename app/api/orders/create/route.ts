@@ -3,7 +3,7 @@ import Razorpay from "razorpay";
 import { calculateOrderPricing } from "@/lib/pricing";
 import { orderStore, PromecOrder } from "@/lib/orderStore";
 import { profileStore } from "@/lib/profileStore";
-import { getLiveRazorpayOfferIds, getPromecPayLaterOfferIds } from "@/lib/razorpayOffers";
+import { getLiveActiveOfferIds } from "@/lib/razorpayLiveOffers";
 import { generateCheckoutOrderId } from "@/lib/orderSequence";
 import { createRazorpayUpiIntent } from "@/lib/razorpayUpi";
 
@@ -127,8 +127,8 @@ export async function POST(req: Request) {
       key_secret,
     });
 
-    // Razorpay No-Cost EMI Subvention Offers dynamically from live Razorpay account
-    const configuredOffers = await getLiveRazorpayOfferIds();
+    // Razorpay No-Cost EMI Subvention & Cashback Offers dynamically from live Razorpay account
+    const configuredOffers = await getLiveActiveOfferIds();
     const applicableOffers: string[] = [];
 
     // 1. Explicit offers passed in request body
